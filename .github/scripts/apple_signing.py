@@ -25,8 +25,16 @@ WWDR = "https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer"
 
 
 def morir(mensaje: str) -> None:
-    print(mensaje, file=sys.stderr)
+    print(mensaje, file=sys.stderr, flush=True)
     raise SystemExit(1)
+
+
+def openssl_p12() -> list[str]:
+    """El openssl del PATH en el runner es OpenSSL 3 y escribe un .p12 que
+    `security import` no abre. El de /usr/bin es el LibreSSL de macOS."""
+    if Path("/usr/bin/openssl").exists():
+        return ["/usr/bin/openssl"]
+    return ["openssl"]
 
 
 def correr(orden: list[str], entrada: bytes | None = None) -> bytes:
@@ -125,7 +133,7 @@ def preparar_certificado(temporal: Path) -> str:
     if len(certificados) >= 2:
         certificados.sort(key=lambda c: (c.get("attributes") or {}).get("expirationDate") or "")
         viejo = certificados[0]["id"]
-        print(f"Hay {len(certificados)} certificados de distribución. Se borra el más antiguo.")
+        print(f"Hay {len(certificados)} certificados de distribución. Se borra el más antiguo.", flush=True)
         pedir("DELETE", f"/certificates/{viejo}")
 
     clave = temporal / "distribucion.key"
@@ -152,7 +160,7 @@ def preparar_certificado(temporal: Path) -> str:
     cer = temporal / "distribucion.cer"
     cer.write_bytes(base64.b64decode(contenido))
     marcador.write_text(json.dumps({"id": cert_id}))
-    print("Certificado de distribución creado.")
+    print("Certificado de distribución creado.", flush=True)
     return cert_id
 
 
@@ -167,17 +175,17 @@ def importar_identidad(temporal: Path) -> str:
         with urllib.request.urlopen(WWDR, timeout=60) as respuesta:
             wwdr.write_bytes(respuesta.read())
 
-    orden_p12 = [
-        "openssl", "pkcs12", "-export",
+    orden_p12 = openssl_p12() + [
+        "pkcs12", "-export",
         "-inkey", str(clave),
         "-in", str(cer),
         "-out", str(p12),
         "-passout", "pass:totalplayer-ci",
     ]
-    hecho = subprocess.run(orden_p12, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    if hecho.returncode != 0:
-        orden_p12.append("-legacy")
-        correr(orden_p12)
+    if orden_p12[0] != "/usr/bin/openssl":
+        # OpenSSL 3, si no queda otro, tiene que escribir el PKCS#12 clásico.
+        orden_p12 += ["-legacy", "-keypbe", "PBE-SHA1-3DES", "-certpbe", "PBE-SHA1-3DES", "-macalg", "sha1"]
+    correr(orden_p12)
     os.chmod(p12, 0o600)
 
     if keychain.exists():
@@ -210,7 +218,7 @@ def importar_identidad(temporal: Path) -> str:
             break
     if not sha1:
         morir("El llavero temporal no tiene una identidad de firma")
-    print(f"Identidad de firma: {sha1}")
+    print(f"Identidad de firma: {sha1}", flush=True)
     # La contraseña del llavero hace falta para borrarlo luego; no se imprime.
     (temporal / "keychain.pass").write_text(clave_llavero)
     os.chmod(temporal / "keychain.pass", 0o600)
@@ -235,7 +243,7 @@ def preparar_perfil(plataforma: str, cert_id: str, temporal: Path) -> tuple[str,
 
     for perfil in listar("/profiles?limit=200"):
         if (perfil.get("attributes") or {}).get("name") == nombre:
-            print(f"Se borra el perfil anterior {nombre} para regenerarlo con el certificado actual.")
+            print(f"Se borra el perfil anterior {nombre} para regenerarlo con el certificado actual.", flush=True)
             pedir("DELETE", f"/profiles/{perfil['id']}")
 
     creado = pedir(
@@ -263,7 +271,7 @@ def preparar_perfil(plataforma: str, cert_id: str, temporal: Path) -> tuple[str,
     destino_dir = Path.home() / "Library/MobileDevice/Provisioning Profiles"
     destino_dir.mkdir(parents=True, exist_ok=True)
     (destino_dir / f"{uuid}.mobileprovision").write_bytes(contenido)
-    print(f"Perfil {nombre} instalado.")
+    print(f"Perfil {nombre} instalado.", flush=True)
     return bundle, nombre, uuid
 
 
@@ -298,7 +306,7 @@ def main() -> None:
     env_local = temporal / f"firma-{sys.argv[1]}.env"
     env_local.write_text("".join(f"{k}={v}\n" for k, v in valores.items()))
     os.chmod(env_local, 0o600)
-    print(f"Firma lista para {bundle}.")
+    print(f"Firma lista para {bundle}.", flush=True)
 
 
 if __name__ == "__main__":
