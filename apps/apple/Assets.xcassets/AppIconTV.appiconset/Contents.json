@@ -14,10 +14,13 @@
     },
     {
       "filename" : "tienda-1280.png",
-      "idiom" : "tv",
+      "idiom" : "tv-marketing",
       "scale" : "1x",
       "size" : "1280x768"
     }
   ],
-  "info" : { "author" : "xcode", "version" : 1 }
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
 }

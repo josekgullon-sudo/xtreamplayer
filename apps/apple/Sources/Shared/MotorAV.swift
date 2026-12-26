@@ -23,25 +23,37 @@ final class MotorAV: ObservableObject, MotorReproductor {
     let reproductor = AVPlayer()
     @Published var fallo: String?
     private var observador: NSKeyValueObservation?
+    private var grupoAudio: AVMediaSelectionGroup?
+    private var grupoSubtitulos: AVMediaSelectionGroup?
 
     func cargar(url: URL, galleta: String?) {
         fallo = nil
+        grupoAudio = nil
+        grupoSubtitulos = nil
         var cabeceras: [String: String] = [:]
         if let galleta, !galleta.isEmpty {
             // El vale de /api/proxy va atado a la sesión. AVPlayer no siempre
             // reenvía la galleta del almacén compartido, así que se pone aquí.
             cabeceras["Cookie"] = galleta
         }
-        let asset = AVURLAsset(url: url, options: cabeceras.isEmpty ? nil : [AVURLAssetHTTPHeaderFieldsKey: cabeceras])
+        // La constante de AVFoundation no está en el SDK de Xcode 16.4;
+        // la clave que entiende AVURLAsset es esta cadena.
+        let asset = AVURLAsset(
+            url: url,
+            options: cabeceras.isEmpty ? nil : ["AVURLAssetHTTPHeaderFieldsKey": cabeceras]
+        )
         let item = AVPlayerItem(asset: asset)
-        observador = item.observe(\.status, options: [.new]) { [weak self] item, _ in
+        observador = item.observe(\AVPlayerItem.status, options: [.new]) { [weak self] observado, _ in
             Task { @MainActor in
-                if item.status == .failed {
-                    self?.fallo = item.error?.localizedDescription ?? String(localized: "reproductor.fallo")
+                if observado.status == .failed {
+                    self?.fallo = observado.error?.localizedDescription ?? String(localized: "reproductor.fallo")
                 }
             }
         }
         reproductor.replaceCurrentItem(with: item)
+        // Las pistas no están al crear el item: hay que pedirlas al asset.
+        // `mediaSelectionGroup` quedó deprecado en iOS 16 y Xcode lo avisa.
+        Task { await cargarPistas(de: item) }
     }
 
     func reproducir() { reproductor.play() }
@@ -53,36 +65,30 @@ final class MotorAV: ObservableObject, MotorReproductor {
     }
 
     func pistasAudio() -> [String] {
-        nombres(de: .audible)
+        grupoAudio?.options.map(\.displayName) ?? []
     }
 
     func pistasSubtitulos() -> [String] {
-        nombres(de: .legible)
+        grupoSubtitulos?.options.map(\.displayName) ?? []
     }
 
     func elegirAudio(_ indice: Int) {
-        elegir(indice, medio: .audible)
+        guard let grupoAudio, grupoAudio.options.indices.contains(indice) else { return }
+        reproductor.currentItem?.select(grupoAudio.options[indice], in: grupoAudio)
     }
 
     func elegirSubtitulo(_ indice: Int?) {
-        guard let grupo = grupo(.legible) else { return }
-        if let indice, grupo.options.indices.contains(indice) {
-            reproductor.currentItem?.select(grupo.options[indice], in: grupo)
+        guard let grupoSubtitulos else { return }
+        if let indice, grupoSubtitulos.options.indices.contains(indice) {
+            reproductor.currentItem?.select(grupoSubtitulos.options[indice], in: grupoSubtitulos)
         } else {
-            reproductor.currentItem?.select(nil, in: grupo)
+            reproductor.currentItem?.select(nil, in: grupoSubtitulos)
         }
     }
 
-    private func nombres(de medio: AVMediaCharacteristic) -> [String] {
-        grupo(medio)?.options.map(\.displayName) ?? []
-    }
-
-    private func elegir(_ indice: Int, medio: AVMediaCharacteristic) {
-        guard let grupo = grupo(medio), grupo.options.indices.contains(indice) else { return }
-        reproductor.currentItem?.select(grupo.options[indice], in: grupo)
-    }
-
-    private func grupo(_ medio: AVMediaCharacteristic) -> AVMediaSelectionGroup? {
-        reproductor.currentItem?.asset.mediaSelectionGroup(forMediaCharacteristic: medio)
+    private func cargarPistas(de item: AVPlayerItem) async {
+        let asset = item.asset
+        grupoAudio = try? await asset.loadMediaSelectionGroup(for: .audible)
+        grupoSubtitulos = try? await asset.loadMediaSelectionGroup(for: .legible)
     }
 }
