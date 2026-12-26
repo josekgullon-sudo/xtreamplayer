@@ -220,6 +220,22 @@ const check = (n, ok, d = "") => { results.push(ok); console.log(`${ok ? "✅" :
      si vuelven los rectángulos de colores, esta cuenta se cae */
   check("La portada enseña capturas reales de la aplicación",
     (await p.locator(".escaparate img[src*='/capturas/']").count()) >= 1);
+  /* Las tarjetas nacían a opacidad cero hasta que el scroll las veía.
+     Una captura de página completa —y quien baja de golpe— se encontraba
+     dos huecos negros. El contenido tiene que leerse sin esperar a nadie. */
+  const ocultos = await p.evaluate(() =>
+    [...document.querySelectorAll("main .step, main .feature-card, main .home-plan, main .home-partido-copy, main .home-cierre-tarjeta")]
+      .filter((el) => getComputedStyle(el).opacity === "0" || el.getBoundingClientRect().height < 8)
+      .map((el) => el.className)
+  );
+  check("Ningún bloque de la portada nace invisible esperando al scroll",
+    ocultos.length === 0, ocultos.join(" | ") || "pasos, tarjetas y planes a la vista");
+  check("El directo y el cine se enseñan en bloques partidos, no en otra fila de cajas",
+    (await p.locator(".home-partido").count()) === 2
+      && (await p.locator(".home-partido img[src*='/capturas/']").count()) === 2);
+  check("Y el plan de proveedores más elegido se distingue de los otros",
+    (await p.locator(".home-plan.elegido").count()) === 1
+      && (await p.locator(".home-plan.elegido").innerText()).includes("Más elegido"));
   for (const captura of ["inicio-web", "directo-web", "movil-inicio"]) {
     const r = await fetch(BASE + `/capturas/${captura}.webp`);
     check(`La captura ${captura} se sirve`, r.status === 200 && (r.headers.get("content-type") || "").includes("image"));

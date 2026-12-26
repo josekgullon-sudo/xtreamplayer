@@ -7,7 +7,6 @@ import Icon from "@/components/Icon";
 import LogoAparato from "@/components/LogoAparato";
 import EscaparateCapturas from "@/components/EscaparateCapturas";
 import BarraAviso from "@/components/BarraAviso";
-import Aparece from "@/components/Aparece";
 import { listPlans } from "@/lib/provider";
 import { euros } from "@/lib/dinero";
 
@@ -99,7 +98,7 @@ export default function HomePage() {
         */}
         <section className="hero escena">
           <div className="container">
-            <div className="hero-copy entra-ya">
+            <div className="hero-copy">
               <h1>
                 Reproductor multimedia para todas tus pantallas
               </h1>
@@ -124,7 +123,7 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="hero-visual entra-ya" style={{ animationDelay: "0.12s" }}>
+            <div className="hero-visual">
               <EscaparateCapturas />
               <p className="maqueta-nota">
                 Capturas de interfaz con catálogo ficticio. TOTALplayer es un reproductor: no
@@ -179,77 +178,84 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="section section-banda" id="como-funciona">
-          <div className="container">
-            <h2 className="section-title">Empieza en tres pasos</h2>
-            <p className="section-sub">Elige tu puerta. El resto lo hace el reproductor.</p>
-            <div className="steps">
-              <Aparece className="step" retraso={0}>
-                <div className="step-num">1</div>
-                <h3>Entra por tu puerta</h3>
-                <p>
-                  Cliente: usuario y contraseña de tu proveedor. Lista propia: ábrela en el
-                  reproductor. Proveedor: crea la cuenta y el panel.
-                </p>
-              </Aparece>
-              <Aparece className="step" retraso={90}>
-                <div className="step-num">2</div>
-                <h3>Elige dónde ver</h3>
-                <p>
-                  Tele, móvil, tableta u ordenador. En casi todos se abre sin instalar nada; en
-                  Android TV y Fire TV hay aplicación.
-                </p>
-              </Aparece>
-              <Aparece className="step" retraso={180}>
-                <div className="step-num">3</div>
-                <h3>Dale al play</h3>
-                <p>
-                  Directo, cine, series, guía y favoritos. Lo que dejas a medias en un aparato
-                  sigue en otro.
-                </p>
-              </Aparece>
+        {/*
+          Dos bloques partidos, no otra fila de tarjetas iguales.
+          El de directo enseña la guía; el de cine, el reproductor. Así se
+          ve el producto y se lee qué hace, en vez de seis recuadros con
+          el mismo peso.
+        */}
+        <section className="section home-partido" id="caracteristicas">
+          <div className="container home-partido-rejilla">
+            <div className="home-partido-copy">
+              <h2>TV en directo y guía sin esperas</h2>
+              <p className="section-sub">
+                El directo se abre con la lista de canales, la categoría y lo que echan ahora.
+              </p>
+              <ul className="home-puntos">
+                <li>
+                  <b>Cambio de canal rápido</b>
+                  <span>Pasas de un canal a otro sin volver al menú de inicio.</span>
+                </li>
+                <li>
+                  <b>Categorías y favoritos</b>
+                  <span>Filtras la lista y dejas a mano lo que ves cada día.</span>
+                </li>
+                <li>
+                  <b>Guía en curso</b>
+                  <span>Ves qué hay ahora y qué viene después, canal a canal.</span>
+                </li>
+              </ul>
+            </div>
+            <figure className="home-partido-marco">
+              <img
+                src="/capturas/directo-web.webp"
+                alt="TV en directo de TOTALplayer con categorías, canales, guía y el canal en emisión"
+                width={1440}
+                height={900}
+              />
+            </figure>
+          </div>
+        </section>
+
+        <section className="section section-banda home-partido home-partido-inv">
+          <div className="container home-partido-rejilla">
+            <figure className="home-partido-marco">
+              <img
+                src="/capturas/reproductor.webp"
+                alt="Reproductor de TOTALplayer con la película en marcha y los mandos"
+                width={1440}
+                height={900}
+              />
+            </figure>
+            <div className="home-partido-copy">
+              <h2>Cine, series y «Seguir viendo»</h2>
+              <p className="section-sub">
+                Empiezas un título en un aparato y lo retomas en otro, con el audio y los subtítulos a mano.
+              </p>
+              <ul className="home-puntos">
+                <li>
+                  <b>Audio y subtítulos</b>
+                  <span>Eliges pista e idioma desde los mandos, sin salir de la película.</span>
+                </li>
+                <li>
+                  <b>Progreso entre tele, móvil y web</b>
+                  <span>Lo que dejas a medias en un aparato sigue en el siguiente.</span>
+                </li>
+                <li>
+                  <b>Lista propia sin cuenta obligatoria</b>
+                  <span>Abres tu M3U o tu acceso Xtream en el navegador, en modo invitado.</span>
+                </li>
+              </ul>
             </div>
           </div>
         </section>
 
-        <AdSlot slot="home-mid" />
-
-        <section className="section" id="caracteristicas">
+        {/* Quedan tres cosas del día a día que no caben en los dos bloques
+            de arriba. Van en tarjetas, sí, pero ya no son la página entera. */}
+        <section className="section home-resto">
           <div className="container">
-            <h2 className="section-title">Lo que se usa todos los días</h2>
-            <p className="section-sub">Sin lista de la compra: directo, catálogo, guía y privacidad.</p>
             <div className="features-grid">
-              <Aparece className="feature-card" retraso={0}>
-                <div className="feature-icon">
-                  <Icon name="tv" size={22} />
-                </div>
-                <h3>Directo con guía</h3>
-                <p>
-                  Cambia de canal, mira qué echan ahora y vuelve a lo ya emitido cuando el canal
-                  lo guarda.
-                </p>
-              </Aparece>
-              <Aparece className="feature-card" retraso={70}>
-                <div className="feature-icon">
-                  <Icon name="list" size={22} />
-                </div>
-                <h3>Cine y series</h3>
-                <p>
-                  Carátulas, ficha, temporadas y seguir viendo. Empiezas en el móvil y continúas
-                  en la tele.
-                </p>
-              </Aparece>
-              <Aparece className="feature-card" retraso={140}>
-                <div className="feature-icon">
-                  <Icon name="sparkle" size={22} />
-                </div>
-                <h3>Búsqueda y favoritos</h3>
-                <p>
-                  Encuentra un canal o un título entre miles, márcalo y vuelve a él sin recorrer
-                  carpetas.
-                </p>
-              </Aparece>
-              <Aparece className="feature-card" retraso={210}>
+              <article className="feature-card">
                 <div className="feature-icon">
                   <Icon name="clock" size={22} />
                 </div>
@@ -258,8 +264,8 @@ export default function HomePage() {
                   Cada persona con su historial. El perfil infantil va aparte, para que el
                   catálogo de mayores no quede a un toque.
                 </p>
-              </Aparece>
-              <Aparece className="feature-card destacada" retraso={280}>
+              </article>
+              <article className="feature-card destacada">
                 <div className="feature-card-cab">
                   <div className="feature-icon">
                     <Icon name="lock" size={22} />
@@ -274,8 +280,8 @@ export default function HomePage() {
                 <Link href="/faq" className="feature-mas">
                   Más información →
                 </Link>
-              </Aparece>
-              <Aparece className="feature-card" retraso={350}>
+              </article>
+              <article className="feature-card">
                 <div className="feature-icon">
                   <Icon name="shield" size={22} />
                 </div>
@@ -284,44 +290,85 @@ export default function HomePage() {
                   Ajustes distingue si no contesta el servidor o si este aparato no entiende el
                   formato. Menos llamadas a ciegas.
                 </p>
-              </Aparece>
+              </article>
             </div>
           </div>
         </section>
 
-        <section className="section section-banda" id="proveedores">
+        <AdSlot slot="home-mid" />
+
+        <section className="section home-pasos" id="como-funciona">
           <div className="container">
-            <h2 className="section-title">Para proveedores</h2>
-            <p className="section-sub">
-              El reproductor con tu marca, el panel para tus clientes y un precio por tramo. Siete
-              días de prueba, sin tarjeta.
-            </p>
-            <div className="home-planes">
-              {primeros.map((p) => (
-                <article key={p.id} className="home-plan">
-                  <h3>{p.name}</h3>
-                  <p className="home-plan-precio">
-                    {euros(p.price_month / 100, 0)}
-                    <span>/mes</span>
-                  </p>
-                  <p className="home-plan-cupo">
-                    Hasta {p.max_customers.toLocaleString("es-ES")} clientes
-                  </p>
-                </article>
-              ))}
+            <h2 className="section-title">Empieza en tres pasos</h2>
+            <p className="section-sub">Elige tu puerta. El resto lo hace el reproductor.</p>
+            <ol className="steps">
+              <li className="step">
+                <div className="step-num">01</div>
+                <h3>Entra por tu puerta</h3>
+                <p>
+                  Cliente: usuario y contraseña de tu proveedor. Lista propia: ábrela en el
+                  reproductor. Proveedor: crea la cuenta y el panel.
+                </p>
+              </li>
+              <li className="step">
+                <div className="step-num">02</div>
+                <h3>Elige dónde ver</h3>
+                <p>
+                  Tele, móvil, tableta u ordenador. En casi todos se abre sin instalar nada; en
+                  Android TV y Fire TV hay aplicación.
+                </p>
+              </li>
+              <li className="step">
+                <div className="step-num">03</div>
+                <h3>Dale al play</h3>
+                <p>
+                  Directo, cine, series, guía y favoritos. Lo que dejas a medias en un aparato
+                  sigue en otro.
+                </p>
+              </li>
+            </ol>
+          </div>
+        </section>
+
+        <section className="section home-b2b" id="proveedores">
+          <div className="container">
+            <div className="home-b2b-caja">
+              <p className="home-b2b-etiq">Para proveedores · B2B</p>
+              <h2 className="section-title">El reproductor con tu marca</h2>
+              <p className="section-sub">
+                Panel para tus clientes, precio por tramo y siete días de prueba, sin tarjeta.
+              </p>
+              <div className="home-planes">
+                {primeros.map((p) => {
+                  const elegido = p.id === "basic";
+                  return (
+                    <article key={p.id} className={`home-plan${elegido ? " elegido" : ""}`}>
+                      {elegido && <span className="home-plan-sello">Más elegido</span>}
+                      <h3>{p.name}</h3>
+                      <p className="home-plan-precio">
+                        {euros(p.price_month / 100, 0)}
+                        <span>/mes</span>
+                      </p>
+                      <p className="home-plan-cupo">
+                        Hasta {p.max_customers.toLocaleString("es-ES")} clientes
+                      </p>
+                    </article>
+                  );
+                })}
+              </div>
+              <div className="home-planes-cta">
+                <Link href="/proveedores/registro" className="btn btn-primary btn-lg">
+                  Empezar prueba gratis
+                </Link>
+                <Link href="/precios" className="btn btn-ghost btn-lg">
+                  Ver todos los planes
+                </Link>
+              </div>
+              <p className="hero-note" style={{ textAlign: "center" }}>
+                Marca propia, revendedores, importación y API desde el primer día ·{" "}
+                <Link href="/proveedores">Qué incluye</Link>
+              </p>
             </div>
-            <div className="home-planes-cta">
-              <Link href="/proveedores/registro" className="btn btn-primary btn-lg">
-                Empezar prueba gratis
-              </Link>
-              <Link href="/precios" className="btn btn-ghost btn-lg">
-                Ver todos los planes
-              </Link>
-            </div>
-            <p className="hero-note" style={{ textAlign: "center" }}>
-              Marca propia, revendedores, importación y API desde el primer día ·{" "}
-              <Link href="/proveedores">Qué incluye</Link>
-            </p>
           </div>
         </section>
 
@@ -354,10 +401,15 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="section section-banda" id="faq">
-          <div className="container">
-            <h2 className="section-title">Preguntas frecuentes</h2>
-            <p className="section-sub">Lo que más se pregunta antes de entrar.</p>
+        <section className="section section-banda home-faq" id="faq">
+          <div className="container home-faq-rejilla">
+            <div className="home-faq-copy">
+              <h2 className="section-title">Preguntas frecuentes</h2>
+              <p className="section-sub">Lo que más se pregunta antes de entrar.</p>
+              <p className="compat-pie">
+                <Link href="/faq">Ver todas las preguntas</Link>
+              </p>
+            </div>
             <div className="faq-list">
               {FAQS.map((f) => (
                 <details className="faq-item" key={f.q}>
@@ -366,23 +418,22 @@ export default function HomePage() {
                 </details>
               ))}
             </div>
-            <p className="compat-pie" style={{ marginTop: 28 }}>
-              <Link href="/faq">Ver todas las preguntas</Link>
-            </p>
           </div>
         </section>
 
         <section className="section home-cierre">
           <div className="container">
-            <h2 className="section-title">Entra y empieza a ver</h2>
-            <p className="section-sub">Cliente, lista propia o proveedor: cada uno por su puerta.</p>
-            <div className="hero-cta" style={{ justifyContent: "center" }}>
-              <Link href="/acceso" className="btn btn-primary btn-lg">
-                <Icon name="users" size={18} /> Entrar con mi acceso
-              </Link>
-              <Link href="/proveedores/registro" className="btn btn-ghost btn-lg">
-                Alta de proveedor
-              </Link>
+            <div className="home-cierre-tarjeta">
+              <h2 className="section-title">Entra y empieza a ver</h2>
+              <p className="section-sub">Cliente, lista propia o proveedor: cada uno por su puerta.</p>
+              <div className="hero-cta" style={{ justifyContent: "center" }}>
+                <Link href="/acceso" className="btn btn-primary btn-lg">
+                  <Icon name="users" size={18} /> Entrar con mi acceso
+                </Link>
+                <Link href="/proveedores/registro" className="btn btn-ghost btn-lg">
+                  Alta de proveedor
+                </Link>
+              </div>
             </div>
           </div>
         </section>

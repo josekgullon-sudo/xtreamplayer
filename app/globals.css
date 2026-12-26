@@ -717,12 +717,19 @@ input[type="color"]::-moz-color-swatch {
  * que «llega» en vez de que «se desliza»: un movimiento lineal, a la
  * velocidad que sea, siempre parece de máquina.
  */
+/*
+ * El contenido nace visible.
+ *
+ * Estuvo a opacidad cero hasta que el observador lo veía entrar. En una
+ * captura de página completa —y al bajar de golpe— el observador no llega
+ * a dispararse y quedan dos huecos negros donde estaban los pasos y las
+ * tarjetas. Una animación de adorno no puede esconder lo que hay que leer.
+ */
 .aparece {
-  opacity: 0;
+  opacity: 1;
   transition:
     opacity 0.62s cubic-bezier(0.22, 0.8, 0.2, 1),
     transform 0.62s cubic-bezier(0.22, 0.8, 0.2, 1);
-  will-change: opacity, transform;
 }
 .aparece.de-abajo { transform: translateY(26px); }
 .aparece.de-lado { transform: translateY(18px) scale(0.985); }
@@ -6671,4 +6678,232 @@ textarea.input {
   .escaparate-tabs { justify-content: flex-start; margin-bottom: 12px; }
   .escaparate-escena.es-movil .escaparate-telefono { width: min(318px, 86vw); }
   .compat-marcas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ---- Home v3: ritmo distinto en cada tramo, contenido siempre visible ---- */
+
+.hero { padding: 28px 0 12px; }
+.hero-copy { margin-bottom: 16px; }
+
+.compat {
+  padding: 8px 0 18px;
+}
+.compat-t { margin-bottom: 10px; }
+.compat-marcas { margin-bottom: 8px; gap: 8px; }
+.compat .marca { min-height: 40px; }
+
+.home-partido { padding: 56px 0; }
+.home-partido-rejilla {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 40px;
+  align-items: center;
+}
+.home-partido-inv .home-partido-rejilla {
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+}
+.home-partido-copy h2 {
+  font-size: clamp(1.7rem, 1.2rem + 1.6vw, 2.45rem);
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  margin: 0 0 12px;
+  text-align: left;
+}
+.home-partido-copy .section-sub {
+  text-align: left;
+  margin: 0 0 22px;
+  max-width: 38rem;
+}
+.home-puntos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.home-puntos li {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.home-puntos b {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+.home-puntos span {
+  display: block;
+  color: var(--text-dim);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.home-partido-marco {
+  margin: 0;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #111216;
+  padding: 10px;
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.45);
+}
+.home-partido-marco img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+}
+
+.home-resto { padding-top: 12px; }
+.home-resto .features-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.home-pasos { padding: 48px 0 40px; }
+.home-pasos .steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+/* El hilo de `.steps` cruzaba los números grandes. Aquí cada paso dibuja
+   solo el tramo que le toca, de su número al siguiente, sin pasar por
+   encima de las cifras. */
+.home-pasos .steps::before { display: none; }
+.home-pasos .step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 26px;
+  left: 96px;
+  /* El tramo no puede salirse de su columna: si se mete en la siguiente,
+     vuelve a cruzar el 02 y el 03, que es justo lo que se quería evitar. */
+  right: 18px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--border-strong), transparent);
+}
+.home-pasos .step {
+  background: transparent;
+  border: 0;
+  padding: 0 8px;
+  text-align: left;
+}
+.home-pasos .step-num {
+  position: relative;
+  z-index: 1;
+  /* El número es un flex y, sin este tope, se estira a toda la columna:
+     el fondo tapaba el hilo de punta a punta y luego el trazo reaparecía
+     cruzando el 02 y el 03. Encogido al texto, el hilo solo se ve entre
+     un paso y el siguiente. */
+  width: max-content;
+  height: auto;
+  margin: 0 0 14px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  /* El hilo pasa por detrás: sin este fondo se veía cruzando el 01, el 02
+     y el 03, y el número dejaba de leerse como número. */
+  background: var(--bg);
+  box-shadow: none;
+  justify-content: flex-start;
+  font-size: clamp(2.4rem, 2rem + 1.4vw, 3.4rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--text);
+  line-height: 1;
+}
+.home-pasos .step h3 { text-align: left; }
+.home-pasos .step p { text-align: left; }
+/* El primer número no lleva aire a la izquierda: si no, el 01 se
+   despega del título del paso y la tira deja de leerse como una fila. */
+.home-pasos .step:first-child .step-num { padding-left: 0; }
+
+.home-b2b { padding: 28px 0 56px; }
+.home-b2b-caja {
+  padding: 36px 28px 32px;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background:
+    radial-gradient(ellipse 70% 80% at 12% 0%, rgba(229, 25, 43, 0.12), transparent 52%),
+    #14161d;
+}
+.home-b2b-etiq {
+  margin: 0 0 10px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-bright);
+}
+.home-plan { position: relative; }
+.home-plan.elegido {
+  border-color: var(--accent);
+  background: #1a1416;
+  box-shadow: 0 0 0 1px rgba(229, 25, 43, 0.35);
+}
+.home-plan-sello {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.home-faq-rejilla {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.78fr) minmax(0, 1.22fr);
+  gap: 40px;
+  align-items: start;
+}
+.home-faq .section-title,
+.home-faq .section-sub,
+.home-faq .compat-pie { text-align: left; }
+.home-faq .section-sub { margin: 0 0 18px; max-width: none; }
+.home-faq .faq-list { max-width: none; margin: 0; }
+.home-faq .faq-item { padding: 2px 18px; }
+.home-faq .faq-item summary { padding: 14px 0; font-size: 15px; }
+
+.home-cierre { padding-top: 24px; }
+.home-cierre-tarjeta {
+  padding: 48px 28px 44px;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background:
+    radial-gradient(ellipse 60% 80% at 50% 0%, rgba(196, 72, 64, 0.16), transparent 58%),
+    #16181f;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+.home-cierre-tarjeta .section-sub { margin-bottom: 26px; }
+
+@media (max-width: 900px) {
+  .home-partido-rejilla,
+  .home-partido-inv .home-partido-rejilla,
+  .home-faq-rejilla,
+  .home-resto .features-grid,
+  .home-pasos .steps {
+    grid-template-columns: 1fr;
+  }
+  .home-partido-inv .home-partido-marco { order: 2; }
+  .home-partido-inv .home-partido-copy { order: 1; }
+  .home-pasos .steps::before { display: none; }
+  /* En una columna el hilo ya no une un paso con el siguiente: se quedaba
+     como un trazo suelto a la derecha del 01 y del 02. */
+  .home-pasos .step:not(:last-child)::after { display: none; }
+  .home-b2b-caja { padding: 28px 16px 24px; }
+  .home-faq .section-title,
+  .home-faq .section-sub,
+  .home-faq .compat-pie { text-align: center; }
+}
+
+@media (max-width: 760px) {
+  .hero { padding: 12px 0 8px; }
+  .home-partido { padding: 36px 0; }
+  .home-partido-rejilla { gap: 22px; }
+  .home-cierre-tarjeta { padding: 32px 16px 28px; }
 }
