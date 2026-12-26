@@ -141,6 +141,11 @@ jobs:
             local destino="$2"
             local archivo="$3"
             local salida="$4"
+            # Sin firmar: el archivo pedía un perfil de desarrollo, y ese
+            # perfil exige un iPhone registrado. Una cuenta nueva no tiene
+            # ninguno. La firma de distribución —certificado Apple
+            # Distribution y perfil App Store— la hace la exportación,
+            # que no necesita dispositivos.
             xcodebuild archive \
               -project TotalPlayer.xcodeproj \
               -scheme "$esquema" \
@@ -149,10 +154,9 @@ jobs:
               -configuration Release \
               DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
               CURRENT_PROJECT_VERSION="$BUILD_NUM" \
-              -allowProvisioningUpdates \
-              -authenticationKeyPath "$KEY_PATH" \
-              -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
-              -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY=""
             xcodebuild -exportArchive \
               -archivePath "$archivo" \
               -exportOptionsPlist "$EXPORT_PLIST" \

@@ -73,10 +73,12 @@ binario y a veces pide responder el cuestionario de exportación.
 
 1. Comprueba los cuatro secretos.
 2. Instala XcodeGen y genera `TotalPlayer.xcodeproj`.
-3. Archiva con firma automática (`DEVELOPMENT_TEAM` y el número de
-   compilación) usando la clave de App Store Connect.
-4. Exporta con `method` `app-store-connect` y `destination` `upload`, así
-   que el `.ipa` no se queda en GitHub: se sube a Apple.
+3. Archiva en Release sin firmar. El archivo no pide un perfil de
+   desarrollo: ese perfil exige un aparato registrado, y una cuenta nueva
+   puede no tener ninguno.
+4. Exporta con `method` `app-store-connect` y `destination` `upload`.
+   Ahí Xcode firma con el certificado Apple Distribution y el perfil
+   App Store, y sube el binario. Esa firma no necesita dispositivos.
 
 La compilación de cada empujón (`apple-build.yml`) sigue sin firmar
 (`CODE_SIGNING_ALLOWED=NO`). Este flujo es el único que firma.
