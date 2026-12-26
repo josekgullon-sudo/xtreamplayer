@@ -5,7 +5,7 @@ import SiteFooter from "@/components/SiteFooter";
 import AdSlot from "@/components/AdSlot";
 import Icon from "@/components/Icon";
 import LogoAparato from "@/components/LogoAparato";
-import MaquetaProducto from "@/components/MaquetaProducto";
+import EscaparateCapturas from "@/components/EscaparateCapturas";
 import BarraAviso from "@/components/BarraAviso";
 import Aparece from "@/components/Aparece";
 import { listPlans } from "@/lib/provider";
@@ -94,18 +94,18 @@ export default function HomePage() {
         {/*
           El primer golpe de vista tiene que contestar tres cosas sin bajar:
           qué es esto, por dónde entra el cliente y por dónde entra el
-          proveedor. El titular solo, con la maqueta debajo y el botón al
-          final, obligaba a hacer scroll para encontrar la puerta.
+          proveedor. Debajo, capturas reales de la aplicación: un dibujo de
+          rectángulos no convencía a quien abría esto en el móvil.
         */}
         <section className="hero escena">
-          <div className="container hero-rejilla">
+          <div className="container">
             <div className="hero-copy entra-ya">
               <h1>
                 Reproductor multimedia para todas tus pantallas
               </h1>
               <p className="sub">
-                TOTALplayer reproduce lo que ya tienes —tele en directo, cine y series— en la tele,
-                el móvil y el navegador. Entras con el acceso de tu proveedor o con tu propia lista.
+                Tele en directo, cine y series, en la tele, el móvil y el navegador.
+                Entras con el acceso de tu proveedor o con tu propia lista.
                 No incluye contenido.
               </p>
 
@@ -125,10 +125,10 @@ export default function HomePage() {
             </div>
 
             <div className="hero-visual entra-ya" style={{ animationDelay: "0.12s" }}>
-              <MaquetaProducto />
+              <EscaparateCapturas />
               <p className="maqueta-nota">
-                Interfaz de ejemplo con títulos inventados. TOTALplayer es un reproductor: no
-                proporciona, aloja ni vende ningún canal, película ni lista.
+                Capturas de interfaz con catálogo ficticio. TOTALplayer es un reproductor: no
+                proporciona, aloja ni vende canales, películas ni listas.
               </p>
             </div>
           </div>

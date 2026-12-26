@@ -216,6 +216,14 @@ const check = (n, ok, d = "") => { results.push(ok); console.log(`${ok ? "✅" :
     (await p.locator("a[href='/proveedores/registro']").count()) >= 1);
   check("Y deja claro que no incluye contenido",
     /no incluye contenido|no proporciona/i.test(await p.locator("main").innerText()));
+  /* El escaparate tiene que ser la aplicación de verdad, no un dibujo:
+     si vuelven los rectángulos de colores, esta cuenta se cae */
+  check("La portada enseña capturas reales de la aplicación",
+    (await p.locator(".escaparate img[src*='/capturas/']").count()) >= 1);
+  for (const captura of ["inicio-web", "directo-web", "movil-inicio"]) {
+    const r = await fetch(BASE + `/capturas/${captura}.webp`);
+    check(`La captura ${captura} se sirve`, r.status === 200 && (r.headers.get("content-type") || "").includes("image"));
+  }
 
   for (const [texto, ruta] of [["Precios", "/precios"], ["Aplicaciones", "/apps"], ["Para proveedores", "/proveedores"], ["Ayuda", "/faq"]]) {
     await p.locator(`.nav-links a:has-text("${texto}")`).click();

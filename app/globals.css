@@ -607,11 +607,11 @@ input[type="color"]::-moz-color-swatch {
  * El fondo del héroe lo pone `.escena`; aquí solo dónde cae la luz.
  *
  * Vivió aquí un mosaico de carteles y se fue: en esta pantalla ya hay una
- * imagen —la maqueta del producto, que es lo único que de verdad hay que
- * mirar— y una pared de carátulas detrás la ponía a competir. Para que no
- * compitiera había que apagarla, y apagada dejaba de ser una pared de
- * carátulas para ser un manchón gris. El mosaico sigue donde sí manda, en
- * las pantallas de antes de entrar (ver `.tv-lienzo`).
+ * imagen —la captura real de la aplicación, que es lo único que de verdad
+ * hay que mirar— y una pared de carátulas detrás la ponía a competir. Para
+ * que no compitiera había que apagarla, y apagada dejaba de ser una pared
+ * de carátulas para ser un manchón gris. El mosaico sigue donde sí manda,
+ * en las pantallas de antes de entrar (ver `.tv-lienzo`).
  */
 .hero { --escena-y: 12%; }
 .hero h1 {
@@ -821,194 +821,6 @@ input[type="color"]::-moz-color-swatch {
 }
 .etiqueta-fila { display: flex; justify-content: center; }
 
-/* ---- La maqueta del producto ---- */
-
-/*
- * Dibujada con HTML y CSS, no es una captura: nítida en cualquier pantalla,
- * pesa unos kilobytes en vez de medio mega —y esto va en el primer golpe de
- * vista, que es justo donde no se puede gastar— y se adapta sola al móvil.
- * Ver `components/MaquetaProducto.tsx`.
- */
-.maqueta {
-  position: relative;
-  max-width: 940px; margin: 0 auto 34px;
-  /* Sitio para el móvil, que se apoya en la esquina y sobresale */
-  padding: 0 0 30px 74px;
-}
-.maqueta-tele {
-  position: relative; overflow: hidden;
-  border-radius: 14px 14px 4px 4px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  box-shadow: 0 40px 90px rgba(0, 0, 0, 0.55);
-  aspect-ratio: 16 / 10;
-  display: flex; flex-direction: column;
-}
-.maqueta-barra {
-  display: flex; align-items: center; gap: 14px;
-  padding: 10px 16px; flex: none;
-  border-bottom: 1px solid var(--hairline);
-  background: var(--bg-elev);
-}
-.maqueta-avatar {
-  width: 20px; height: 20px; border-radius: 50%; flex: none;
-  background: var(--accent);
-}
-.maqueta-pestana { font-size: 11px; font-weight: 600; color: var(--text-faint); }
-.maqueta-pestana.activa { color: var(--text); }
-.maqueta-logo {
-  margin-left: auto; font-size: 11px; font-weight: 800; letter-spacing: 0.06em;
-  color: var(--text-dim);
-}
-.maqueta-logo b { color: var(--accent-bright); font-weight: 800; }
-.maqueta-logo.pequeno { margin-left: 0; font-size: 8.5px; }
-
-/* El banner de la portada: la mancha, el velo y el texto encima */
-.maqueta-banner {
-  position: relative; flex: 1 1 auto; min-height: 0;
-  /*
-   * El banner era un gris plano. Un fotograma nunca es un gris plano: tiene
-   * una fuente de luz en alguna parte y el resto cae hacia la sombra, y eso
-   * es lo que hace que se lea como una imagen y no como un hueco a medio
-   * hacer. Aquí, luz cálida por la derecha —de donde viene el tren— sobre
-   * un azul de noche.
-   *
-   * El velo de la izquierda se queda porque no es adorno: es lo que permite
-   * leer el texto que va encima.
-   */
-  background:
-    linear-gradient(90deg, var(--bg) 24%, rgba(14, 14, 16, 0.6) 58%, rgba(14, 14, 16, 0.15) 88%),
-    radial-gradient(ellipse 70% 120% at 88% 30%, rgba(214, 138, 74, 0.55), transparent 62%),
-    linear-gradient(150deg, #24354c 0%, #131b28 55%, #0d1016 100%);
-  display: flex; align-items: center;
-}
-.maqueta-banner-txt {
-  display: flex; flex-direction: column; gap: 7px; align-items: flex-start;
-  padding: 0 24px; width: 56%;
-}
-.maqueta-t-grande {
-  display: block; font-size: 19px; font-weight: 700; line-height: 1.1;
-  letter-spacing: -0.03em; color: #fff;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
-}
-.maqueta-t-meta {
-  display: block; font-size: 9px; font-weight: 600; letter-spacing: 0.02em;
-  color: rgba(255, 255, 255, 0.62);
-}
-.maqueta-t-meta b { color: var(--accent-contrast); font-weight: 700; }
-.maqueta-t-linea { display: block; width: 92%; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.22); }
-.maqueta-t-linea.corta { width: 62%; }
-.maqueta-boton {
-  margin-top: 5px; padding: 6px 16px; border-radius: 999px;
-  background: var(--accent); color: #fff; font-size: 10px; font-weight: 700;
-}
-.maqueta-fila-t { padding: 12px 16px 7px; flex: none; }
-.maqueta-t-rotulo {
-  display: block; font-size: 10px; font-weight: 700; letter-spacing: -0.01em;
-  color: rgba(255, 255, 255, 0.78);
-}
-/*
- * La fila de carátulas manda sobre el banner, no al revés.
- *
- * Con el banner creciendo a placer y las carátulas en proporción 2:3, la
- * fila se salía por debajo del marco y se veían medias carátulas cortadas:
- * la maqueta pasaba de enseñar el producto a parecer una página rota. Aquí
- * la fila se lleva un tercio fijo del alto y el banner se queda con lo que
- * sobra, que es además como se reparte la portada de verdad.
- */
-.maqueta-fila { display: flex; gap: 9px; padding: 0 16px 14px; flex: none; height: 33%; }
-.maqueta-cartel {
-  position: relative; flex: 1 1 0; height: 100%;
-  border-radius: 6px; overflow: hidden;
-  display: flex; align-items: flex-end;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
-}
-.maqueta-cartel-t {
-  padding: 6px 7px; font-size: 8.5px; font-weight: 700; line-height: 1.2;
-  color: rgba(255, 255, 255, 0.94);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
-}
-.maqueta-num {
-  position: absolute; left: 2px; bottom: -4px;
-  font-size: 30px; font-weight: 800; line-height: 0.8;
-  color: rgba(255, 255, 255, 0.92); text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
-}
-
-/* El móvil, delante y a la izquierda */
-/*
- * El móvil se apoya en la esquina de la pantalla grande y sobresale.
- *
- * Metido dentro del marco tapaba una carátula entera y parecía un error de
- * maquetación; apoyado en el canto se lee lo que es —la misma aplicación en
- * el bolsillo— y de paso da la profundidad que una captura plana no tiene.
- */
-.maqueta-movil {
-  position: absolute; left: 0; bottom: 0; width: 158px;
-  display: flex; flex-direction: column; gap: 7px;
-  padding: 9px 8px 14px;
-  border-radius: 18px; border: 1px solid var(--border);
-  background: var(--bg); box-shadow: 0 28px 60px rgba(0, 0, 0, 0.6);
-}
-.maqueta-movil-barra { display: flex; align-items: center; padding: 2px 3px 5px; }
-.maqueta-movil-rotulo {
-  display: flex; align-items: center; gap: 5px; padding: 0 3px;
-  font-size: 9px; font-weight: 700; color: var(--text-dim);
-}
-.maqueta-movil-rotulo.tenue { height: 7px; width: 62px; margin: 3px 3px 0; border-radius: 4px; background: rgba(255, 255, 255, 0.22); }
-.maqueta-punto { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-bright); }
-.maqueta-movil-fila { display: flex; gap: 6px; padding: 0 3px; }
-.maqueta-cartel.chico { border-radius: 5px; }
-.maqueta-cartel.chico .maqueta-num { font-size: 22px; }
-
-/* El play, encima de todo */
-.maqueta-play {
-  position: absolute; left: calc(50% + 37px); top: 44%;
-  transform: translate(-50%, -50%);
-  display: flex; align-items: center; justify-content: center;
-  width: 84px; height: 84px; border-radius: 50%;
-  background: var(--accent); color: #fff;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
-  padding-left: 5px; /* el triángulo pesa a la izquierda */
-}
-/*
- * El pulso del play: un aro que sale y se desvanece.
- *
- * Va en un pseudoelemento y no en el propio botón porque lo que crece es el
- * aro, no el círculo: animando el botón, el icono de dentro se estira con
- * él y se ve como un globo. Y va lento —dos segundos y medio— porque esto
- * no pide atención a gritos, solo dice que la maqueta está viva.
- */
-.maqueta-play::after {
-  content: "";
-  position: absolute; inset: 0; border-radius: 50%;
-  border: 2px solid var(--accent-bright);
-  animation: maqueta-pulso 2.6s cubic-bezier(0.22, 0.8, 0.2, 1) infinite;
-}
-@keyframes maqueta-pulso {
-  0% { transform: scale(1); opacity: 0.7; }
-  70% { transform: scale(1.55); opacity: 0; }
-  100% { transform: scale(1.55); opacity: 0; }
-}
-
-/*
- * Y un brillo que recorre la pantalla de lado a lado, muy de vez en cuando.
- *
- * Es el reflejo de una pantalla encendida. Sin él, la maqueta es un dibujo
- * plano; con él —y son ocho segundos entre pasada y pasada, no un
- * parpadeo— se lee como un aparato que está funcionando.
- */
-.maqueta-tele::after {
-  content: "";
-  position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.07) 47%, transparent 56%);
-  transform: translateX(-100%);
-  animation: maqueta-brillo 8s ease-in-out 1.6s infinite;
-}
-@keyframes maqueta-brillo {
-  0% { transform: translateX(-100%); }
-  22%, 100% { transform: translateX(100%); }
-}
-
 /*
  * Y lo que hay que decir debajo, aunque no luzca.
  *
@@ -1021,18 +833,6 @@ input[type="color"]::-moz-color-swatch {
   margin: 0 auto 36px; max-width: 660px; text-align: center;
   font-size: 13.5px; line-height: 1.6; color: var(--text-dim);
 }
-
-@media (max-width: 720px) {
-  /* En un móvil, el móvil de la maqueta sobra: se solapa con la tele y se
-     queda todo en un revoltijo de rectángulos de ocho píxeles */
-  .maqueta { padding-left: 0; }
-  .maqueta-movil { display: none; }
-  .maqueta-play { left: 50%; width: 58px; height: 58px; box-shadow: 0 0 0 8px var(--accent-tint); }
-  .maqueta-play svg { width: 24px; height: 24px; }
-  .maqueta-cartel-t { font-size: 7px; }
-  .maqueta-num { font-size: 20px; }
-}
-
 
 /*
  * Más aire entre secciones. El espacio en blanco es lo que separa una página
@@ -6127,7 +5927,7 @@ select.input { appearance: none; cursor: pointer; }
 
 /* La tira de compatibilidad de la portada: contesta «¿y en lo mío?» sin
    hacer leer y sin quitarle sitio a la llamada principal */
-.compat { padding: 10px 0 46px; }
+.compat { padding: 28px 0 52px; }
 .compat-t {
   text-align: center; font-size: 12.5px; font-weight: 700;
   letter-spacing: 0.14em; text-transform: uppercase;
@@ -6145,8 +5945,9 @@ select.input { appearance: none; cursor: pointer; }
  * cuál es cuál las tiene enteras.
  */
 .compat .marca {
-  background: transparent; color: var(--text-dim);
-  border-color: transparent;
+  background: #16181f; color: var(--text);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  min-height: 44px;
   transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease, transform 0.2s cubic-bezier(0.22, 0.8, 0.2, 1);
 }
 .compat .marca:hover {
@@ -6606,7 +6407,6 @@ textarea.input {
 .hero-camino small { display: block; font-size: 13px; color: var(--text-dim); line-height: 1.35; }
 
 .hero-visual { min-width: 0; }
-.hero-visual .maqueta-nota { text-align: left; margin: 14px 0 0; max-width: none; }
 
 @media (max-width: 980px) {
   .hero { padding: 28px 0 20px; }
@@ -6614,181 +6414,6 @@ textarea.input {
   .hero h1 { max-width: none; }
   .hero-cta { flex-direction: column; }
   .hero-cta .btn { width: 100%; }
-}
-
-/* ---- Maqueta de tres aparatos, cada uno en su marco ---- */
-
-.maqueta {
-  max-width: none;
-  margin: 0;
-  padding: 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.maqueta-tele,
-.maqueta-web,
-.maqueta-movil {
-  margin: 0;
-  overflow: hidden;
-  border-radius: 16px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
-}
-.maqueta-tele {
-  aspect-ratio: auto;
-  min-height: 0;
-  border-radius: 16px;
-}
-.maqueta-tele-cuerpo {
-  display: grid;
-  grid-template-columns: 44px 1fr;
-  min-height: 248px;
-}
-.maqueta-abajo {
-  display: grid;
-  grid-template-columns: 1.2fr 0.8fr;
-  gap: 12px;
-}
-.maqueta-carril {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 0;
-  background: var(--bg-elev);
-  border-right: 1px solid var(--hairline);
-}
-.maqueta-carril-punto {
-  width: 22px;
-  height: 22px;
-  border-radius: 8px;
-  background: var(--surface-quiet);
-}
-.maqueta-carril-punto.activo { background: var(--bg-hover); box-shadow: inset 0 0 0 1px var(--border-strong); }
-.maqueta-tele-main { display: flex; flex-direction: column; min-width: 0; }
-.maqueta-barra { justify-content: space-between; }
-.maqueta-vivo {
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #fff;
-  background: var(--accent);
-  padding: 3px 8px;
-  border-radius: 999px;
-}
-.maqueta-banner { min-height: 118px; }
-.maqueta-canales {
-  display: grid;
-  gap: 4px;
-  padding: 8px 12px 4px;
-}
-.maqueta-canal {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 8px;
-  border-radius: 8px;
-  background: var(--surface-quiet);
-}
-.maqueta-canal-n {
-  font-variant-numeric: tabular-nums;
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--text-faint);
-  width: 1.6em;
-}
-.maqueta-canal b { display: block; font-size: 12px; }
-.maqueta-canal small { display: block; font-size: 10px; color: var(--text-dim); }
-.maqueta-fila { height: 78px; padding: 8px 12px 12px; }
-.maqueta-play { display: none; }
-.maqueta-tele::after { display: none; }
-
-.maqueta-web { display: block; }
-.maqueta-pie-aparato {
-  display: block;
-  padding: 8px 12px 10px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-faint);
-}
-
-.maqueta-movil {
-  position: relative;
-  left: auto;
-  bottom: auto;
-  width: auto;
-  max-width: none;
-  margin: 0;
-  padding: 10px 8px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.maqueta-movil-canal {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 6px 8px;
-  font-size: 11px;
-  color: var(--text-dim);
-}
-.maqueta-movil-canal span {
-  font-variant-numeric: tabular-nums;
-  font-weight: 800;
-  color: var(--text-faint);
-}
-.maqueta-movil-canal b { color: var(--text); font-weight: 650; }
-.maqueta-movil-capsula {
-  display: flex;
-  justify-content: space-around;
-  margin: 8px 6px 4px;
-  padding: 8px 6px;
-  border-radius: 999px;
-  background: var(--bg-elev);
-  border: 1px solid var(--hairline);
-}
-.maqueta-movil-capsula i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--text-faint);
-}
-.maqueta-movil-capsula i.activo { background: var(--accent); }
-
-.maqueta-web-barra {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 8px 10px;
-  background: var(--bg-elev-2);
-  border-bottom: 1px solid var(--hairline);
-}
-.maqueta-web-barra span {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--border-strong);
-}
-.maqueta-web-barra em {
-  margin-left: 8px;
-  font-style: normal;
-  font-size: 10px;
-  color: var(--text-faint);
-}
-.maqueta-web-cuerpo { padding: 12px; }
-.maqueta-web-t { display: block; font-size: 12px; font-weight: 700; margin-bottom: 8px; }
-.maqueta-web-fila { display: flex; gap: 6px; height: 64px; }
-
-@media (max-width: 720px) {
-  .maqueta-abajo { grid-template-columns: 1fr; }
-  .maqueta-canales { display: none; }
-  .maqueta-tele-cuerpo { min-height: 220px; }
 }
 
 /* ---- Planes y descargas de la portada ---- */
@@ -6890,3 +6515,160 @@ textarea.input {
 
 .site-footer { padding-bottom: 56px; }
 .footer-col a { min-height: 32px; display: flex; align-items: center; }
+
+/* ---- Home: escaparate con capturas reales ---- */
+
+.hero {
+  padding: 36px 0 20px;
+  text-align: center;
+  background:
+    radial-gradient(ellipse 70% 46% at 50% -8%, rgba(196, 72, 64, 0.16), transparent 58%),
+    radial-gradient(ellipse 50% 40% at 82% 18%, rgba(72, 108, 168, 0.12), transparent 62%);
+}
+.hero-copy { max-width: 740px; margin: 0 auto 22px; }
+.hero h1 {
+  max-width: 16ch;
+  margin: 0 auto 14px;
+  text-align: center;
+  font-size: clamp(2rem, 1.3rem + 2.2vw, 3.35rem);
+}
+.hero p.sub {
+  margin: 0 auto 22px;
+  text-align: center;
+  max-width: 38rem;
+}
+.hero-cta { justify-content: center; }
+.hero-note { justify-content: center; text-align: center; }
+.hero-visual .maqueta-nota {
+  text-align: center;
+  margin: 14px auto 0;
+  max-width: 42rem;
+  color: var(--text-dim);
+}
+
+.escaparate { width: 100%; }
+.escaparate-tabs {
+  display: flex;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  scroll-snap-type: inline proximity;
+}
+.escaparate-tab {
+  flex: none;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #16181f;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 650;
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+.escaparate-tab:focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: 2px;
+}
+.escaparate-tab.activa {
+  background: #1d2029;
+  color: var(--text);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+.escaparate-escena {
+  position: relative;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 10px 36px 36px 10px;
+}
+.escaparate-pantalla,
+.escaparate-telefono {
+  margin: 0;
+  overflow: hidden;
+  background: #0b0c10;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.5);
+}
+.escaparate-pantalla {
+  border-radius: 18px;
+  padding: 10px 10px 12px;
+  background: #111216;
+}
+.escaparate-pantalla img,
+.escaparate-telefono img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.escaparate-pantalla img { border-radius: 10px; }
+.escaparate-telefono {
+  width: min(230px, 42vw);
+  border-radius: 32px;
+  padding: 10px 8px 12px;
+  background: #111216;
+}
+.escaparate-telefono img { border-radius: 22px; }
+.escaparate-telefono-lado {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+}
+.escaparate-escena.es-movil {
+  padding: 0;
+  display: flex;
+  justify-content: center;
+}
+.escaparate-escena.es-movil .escaparate-telefono {
+  width: min(292px, 78vw);
+}
+
+.section { padding: 64px 0; }
+.feature-card,
+.home-plan,
+.home-descarga,
+.faq-item {
+  background: #16181f;
+  border-color: rgba(255, 255, 255, 0.10);
+}
+.step {
+  background: #16181f;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: var(--radius-lg);
+  padding: 28px 18px 24px;
+}
+.section-banda .step-num { box-shadow: 0 0 0 7px #16181f, 0 10px 26px rgba(0, 0, 0, 0.5); }
+.compat-marcas {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+.compat-fila { display: contents; }
+.compat .marca { justify-content: center; }
+.compat .marca-lg { font-size: 12px; width: 1.85em; height: 1.85em; }
+
+@media (max-width: 900px) {
+  .compat-marcas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .hero { padding: 14px 0 10px; }
+  .hero-copy { margin-bottom: 12px; }
+  .hero h1 { font-size: clamp(1.55rem, 1.15rem + 2.6vw, 2rem); margin-bottom: 10px; }
+  .hero p.sub { margin-bottom: 14px; font-size: 0.98rem; }
+  .hero-cta { flex-direction: column; gap: 10px; }
+  .hero-cta .btn { width: 100%; }
+  /* En 390 px las dos frases de debajo empujaban la captura fuera del
+     primer pantallazo. Las puertas principales siguen arriba; el resto
+     se lee al bajar, junto al aviso del catálogo ficticio. */
+  .hero .hero-note { display: none; }
+  .escaparate-telefono-lado { display: none; }
+  .escaparate-escena { padding: 0; }
+  .escaparate-tabs { justify-content: flex-start; margin-bottom: 12px; }
+  .escaparate-escena.es-movil .escaparate-telefono { width: min(318px, 86vw); }
+  .compat-marcas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
