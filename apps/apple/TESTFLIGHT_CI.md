@@ -3,7 +3,24 @@
 La firma y la subida se hacen en un Mac de GitHub (`macos-15`). No hace falta
 Xcode en el Mac de quien publica.
 
-El flujo es `.github/workflows/apple-testflight.yml`. Solo arranca a mano:
+El flujo es `.github/workflows/apple-testflight.yml`.
+
+Mientras `main` sea la rama por defecto, GitHub no enseña el botón manual.
+Se lanza empujando una etiqueta sobre el commit que ya tiene el flujo:
+
+```bash
+git tag testflight-ios-1
+git push origin testflight-ios-1
+```
+
+| Etiqueta | Qué sube |
+| --- | --- |
+| `testflight-ios-*` | iPhone y iPad |
+| `testflight-tvos-*` | Apple TV |
+| `testflight-all-*` | Las dos |
+
+Con la etiqueta, el número de compilación es el de la ejecución de GitHub.
+Cuando el flujo esté en la rama por defecto, también vale
 **Actions → TestFlight Apple → Run workflow**.
 
 ## Qué se elige al lanzarlo

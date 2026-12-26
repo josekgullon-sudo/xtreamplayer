@@ -1,11 +1,20 @@
 # Firma y sube TOTALplayer a TestFlight desde un Mac de GitHub.
 #
-# José Carlos no necesita Xcode en su Mac: lanza este flujo a mano, GitHub
-# archiva con la clave de App Store Connect y Apple recibe el binario.
-# La compilación de cada empujón sigue en apple-build.yml, sin firmar.
+# José Carlos no necesita Xcode en su Mac: lanza este flujo a mano o con una
+# etiqueta, GitHub archiva con la clave de App Store Connect y Apple recibe
+# el binario. La compilación de cada empujón sigue en apple-build.yml, sin firmar.
+#
+# El botón manual solo aparece cuando el flujo está en la rama por defecto.
+# Mientras `main` no se toque, la etiqueta es la forma de lanzarlo:
+#   testflight-ios-1, testflight-tvos-1, testflight-all-1
 name: TestFlight Apple
 
 on:
+  push:
+    tags:
+      - "testflight-ios-*"
+      - "testflight-tvos-*"
+      - "testflight-all-*"
   workflow_dispatch:
     inputs:
       platform:
@@ -72,21 +81,55 @@ jobs:
         working-directory: apps/apple
         run: xcodegen generate
 
+      - name: Elegir plataforma y número
+        env:
+          EVENTO: ${{ github.event_name }}
+          ETIQUETA: ${{ github.ref_name }}
+          PLATAFORMA_MANUAL: ${{ inputs.platform }}
+          BUILD_NUMBER_INPUT: ${{ inputs.build_number }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENTO" = "push" ]; then
+            case "$ETIQUETA" in
+              testflight-tvos-*) PLATFORM=tvos ;;
+              testflight-all-*) PLATFORM=both ;;
+              *) PLATFORM=ios ;;
+            esac
+            BUILD_NUM="$GITHUB_RUN_NUMBER"
+          else
+            PLATFORM="${PLATAFORMA_MANUAL:-ios}"
+            if [ -n "$BUILD_NUMBER_INPUT" ]; then
+              BUILD_NUM="$BUILD_NUMBER_INPUT"
+            else
+              BUILD_NUM="$GITHUB_RUN_NUMBER"
+            fi
+          fi
+          case "$PLATFORM" in
+            ios|tvos|both) ;;
+            *)
+              echo "Plataforma no válida: $PLATFORM"
+              exit 1
+              ;;
+          esac
+          # TestFlight exige un entero. Un texto o un cero harían fallar la subida
+          # después de haber firmado, que es el peor momento para enterarse.
+          if ! printf '%s' "$BUILD_NUM" | grep -Eq '^[1-9][0-9]*$'; then
+            echo "El número de compilación tiene que ser un entero mayor o igual que 1: $BUILD_NUM"
+            exit 1
+          fi
+          echo "PLATFORM=$PLATFORM" >> "$GITHUB_ENV"
+          echo "BUILD_NUM=$BUILD_NUM" >> "$GITHUB_ENV"
+          echo "Plataforma: $PLATFORM"
+          echo "Número de compilación: $BUILD_NUM"
+
       - name: Archivar y subir
         working-directory: apps/apple
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
-          PLATFORM: ${{ inputs.platform }}
-          BUILD_NUMBER_INPUT: ${{ inputs.build_number }}
         run: |
           set -euo pipefail
-          if [ -n "$BUILD_NUMBER_INPUT" ]; then
-            BUILD_NUM="$BUILD_NUMBER_INPUT"
-          else
-            BUILD_NUM="$GITHUB_RUN_NUMBER"
-          fi
           echo "Número de compilación: $BUILD_NUM"
 
           EXPORT_PLIST="$RUNNER_TEMP/ExportOptions.plist"

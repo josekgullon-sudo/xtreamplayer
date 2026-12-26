@@ -69,7 +69,7 @@ la galleta, nunca la línea del proveedor.
 
 ## Archivar para TestFlight
 
-Sin Xcode en el Mac: GitHub → Actions → **TestFlight Apple** → Run workflow.
+Sin Xcode en el Mac: empuja una etiqueta `testflight-ios-1` (o `tvos` / `all`).
 Los secretos y el paso a paso están en `TESTFLIGHT_CI.md`.
 
 A mano, en un Mac con Xcode:
