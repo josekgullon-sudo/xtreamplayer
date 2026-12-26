@@ -1,0 +1,146 @@
+# Firma y sube TOTALplayer a TestFlight desde un Mac de GitHub.
+#
+# José Carlos no necesita Xcode en su Mac: lanza este flujo a mano, GitHub
+# archiva con la clave de App Store Connect y Apple recibe el binario.
+# La compilación de cada empujón sigue en apple-build.yml, sin firmar.
+name: TestFlight Apple
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: "Qué subir"
+        type: choice
+        options:
+          - ios
+          - tvos
+          - both
+        default: ios
+      build_number:
+        description: "Número de compilación. Vacío = el número de esta ejecución."
+        type: string
+        required: false
+        default: ""
+
+jobs:
+  testflight:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Comprobar los secretos
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          faltan=""
+          [ -n "$APPLE_TEAM_ID" ] || faltan="$faltan APPLE_TEAM_ID"
+          [ -n "$APP_STORE_CONNECT_ISSUER_ID" ] || faltan="$faltan APP_STORE_CONNECT_ISSUER_ID"
+          [ -n "$APP_STORE_CONNECT_KEY_ID" ] || faltan="$faltan APP_STORE_CONNECT_KEY_ID"
+          [ -n "$APP_STORE_CONNECT_PRIVATE_KEY" ] || faltan="$faltan APP_STORE_CONNECT_PRIVATE_KEY"
+          if [ -n "$faltan" ]; then
+            echo "Faltan secretos en el repositorio:$faltan"
+            echo "Sin ellos GitHub no puede firmar ni subir a TestFlight."
+            exit 1
+          fi
+          echo "Los cuatro secretos están puestos."
+
+      - name: Guardar la clave de App Store Connect
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          KEY_PATH="$RUNNER_TEMP/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8"
+          # El secreto puede venir como PEM o como el mismo PEM en base64.
+          # Si no se distingue, xcodebuild recibe un fichero que no es una clave.
+          if printf '%s' "$APP_STORE_CONNECT_PRIVATE_KEY" | grep -q "BEGIN PRIVATE KEY"; then
+            printf '%s\n' "$APP_STORE_CONNECT_PRIVATE_KEY" > "$KEY_PATH"
+          else
+            # En el Mac de GitHub, base64 entiende --decode; -D queda de reserva.
+            printf '%s' "$APP_STORE_CONNECT_PRIVATE_KEY" | base64 --decode > "$KEY_PATH" \
+              || printf '%s' "$APP_STORE_CONNECT_PRIVATE_KEY" | base64 -D > "$KEY_PATH"
+          fi
+          chmod 600 "$KEY_PATH"
+          echo "KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
+
+      - name: Instalar XcodeGen
+        run: brew install xcodegen
+
+      - name: Generar el proyecto
+        working-directory: apps/apple
+        run: xcodegen generate
+
+      - name: Archivar y subir
+        working-directory: apps/apple
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          PLATFORM: ${{ inputs.platform }}
+          BUILD_NUMBER_INPUT: ${{ inputs.build_number }}
+        run: |
+          set -euo pipefail
+          if [ -n "$BUILD_NUMBER_INPUT" ]; then
+            BUILD_NUM="$BUILD_NUMBER_INPUT"
+          else
+            BUILD_NUM="$GITHUB_RUN_NUMBER"
+          fi
+          echo "Número de compilación: $BUILD_NUM"
+
+          EXPORT_PLIST="$RUNNER_TEMP/ExportOptions.plist"
+          # El plist se escribe con Python para que no herede la sangría del YAML.
+          python3 -c 'import plistlib,sys; plistlib.dump({"method":"app-store-connect","destination":"upload","signingStyle":"automatic","teamID":sys.argv[2],"uploadSymbols":True,"manageAppVersionAndBuildNumber":False}, open(sys.argv[1],"wb"))' "$EXPORT_PLIST" "$APPLE_TEAM_ID"
+
+          archivar_y_subir() {
+            local esquema="$1"
+            local destino="$2"
+            local archivo="$3"
+            local salida="$4"
+            xcodebuild archive \
+              -project TotalPlayer.xcodeproj \
+              -scheme "$esquema" \
+              -destination "$destino" \
+              -archivePath "$archivo" \
+              -configuration Release \
+              DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+              CURRENT_PROJECT_VERSION="$BUILD_NUM" \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath "$KEY_PATH" \
+              -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
+              -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
+            xcodebuild -exportArchive \
+              -archivePath "$archivo" \
+              -exportOptionsPlist "$EXPORT_PLIST" \
+              -exportPath "$salida" \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath "$KEY_PATH" \
+              -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
+              -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
+          }
+
+          if [ "$PLATFORM" = "ios" ] || [ "$PLATFORM" = "both" ]; then
+            archivar_y_subir \
+              TotalPlayer \
+              "generic/platform=iOS" \
+              "$RUNNER_TEMP/TotalPlayer-iOS.xcarchive" \
+              "$RUNNER_TEMP/export-ios"
+          fi
+          if [ "$PLATFORM" = "tvos" ] || [ "$PLATFORM" = "both" ]; then
+            archivar_y_subir \
+              TotalPlayerTV \
+              "generic/platform=tvOS" \
+              "$RUNNER_TEMP/TotalPlayer-tvOS.xcarchive" \
+              "$RUNNER_TEMP/export-tvos"
+          fi
+
+      - name: Borrar la clave
+        if: always()
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+        run: |
+          if [ -n "${APP_STORE_CONNECT_KEY_ID:-}" ]; then
+            rm -f "$RUNNER_TEMP/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8"
+          fi
+          rm -f "${KEY_PATH:-}"

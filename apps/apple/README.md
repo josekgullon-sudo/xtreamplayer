@@ -69,6 +69,11 @@ la galleta, nunca la línea del proveedor.
 
 ## Archivar para TestFlight
 
+Sin Xcode en el Mac: GitHub → Actions → **TestFlight Apple** → Run workflow.
+Los secretos y el paso a paso están en `TESTFLIGHT_CI.md`.
+
+A mano, en un Mac con Xcode:
+
 1. Sube `CURRENT_PROJECT_VERSION` en `project.yml` y regenera.
 2. En Xcode: destino **Any iOS Device** o **Any tvOS Device**.
 3. **Product → Archive**.
