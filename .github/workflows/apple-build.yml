@@ -1,0 +1,65 @@
+# Compila las apps de Apple en un Mac de GitHub.
+#
+# Aquí no hay Xcode: el entorno de desarrollo es Linux. El compilador de
+# verdad es este, igual que el de los APK. Si un `#if os(tvOS)` deja una
+# firma que solo existe en iOS, el fallo tiene que salir en el empujón, no
+# el día que alguien abre el proyecto en un Mac.
+name: Aplicación Apple
+
+on:
+  push:
+    paths:
+      - "apps/apple/**"
+      - ".github/workflows/apple-build.yml"
+  workflow_dispatch:
+
+jobs:
+  compilar:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar XcodeGen
+        run: brew install xcodegen
+
+      - name: Generar el proyecto
+        working-directory: apps/apple
+        run: xcodegen generate
+
+      - name: Compilar iOS Simulator
+        working-directory: apps/apple
+        run: >
+          xcodebuild build
+          -project TotalPlayer.xcodeproj
+          -scheme TotalPlayer
+          -destination "generic/platform=iOS Simulator"
+          -configuration Debug
+          CODE_SIGNING_ALLOWED=NO
+
+      - name: Compilar tvOS Simulator
+        working-directory: apps/apple
+        run: >
+          xcodebuild build
+          -project TotalPlayer.xcodeproj
+          -scheme TotalPlayerTV
+          -destination "generic/platform=tvOS Simulator"
+          -configuration Debug
+          CODE_SIGNING_ALLOWED=NO
+
+      - name: Pruebas del parser y del catálogo
+        working-directory: apps/apple
+        run: |
+          # El nombre del simulador cambia con cada imagen de macos-15.
+          # Se coge el primer iPhone disponible en vez de clavar un modelo.
+          UDID=$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ && /Shutdown|Booted/ { print $2; exit }')
+          if [ -z "$UDID" ]; then
+            echo "No hay un simulador de iPhone en esta imagen"
+            xcrun simctl list devices available
+            exit 1
+          fi
+          xcodebuild test \
+            -project TotalPlayer.xcodeproj \
+            -scheme TotalPlayer \
+            -destination "platform=iOS Simulator,id=$UDID" \
+            -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO

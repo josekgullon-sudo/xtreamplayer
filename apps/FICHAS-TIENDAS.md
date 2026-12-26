@@ -1,4 +1,4 @@
-# Las fichas de las cuatro tiendas
+# Las fichas de las tiendas
 
 Los textos, ya escritos, para publicar la aplicación en Google Play, Amazon,
 Samsung y LG. Están aquí y no en la cabeza de nadie porque se piden cuatro
@@ -12,7 +12,7 @@ Copiar, pegar y cambiar la marca si es para un proveedor.
 
 ## Lo que hay que decir sí o sí
 
-En las cuatro tiendas, y en la descripción larga, no en una nota al pie:
+En todas las tiendas, y en la descripción larga, no en una nota al pie:
 
 > TOTALplayer es únicamente un reproductor multimedia. **No incluye, no
 > proporciona y no vende ningún canal, película, serie ni lista de
@@ -129,6 +129,22 @@ Aviso: Google exige que **todo** se maneje sin puntero. Revisan con mando.
 | Icono | 512×423 (el que pide su ficha) |
 | Capturas | 1920×1080, de la propia tele |
 | Revisión | Semanas; prueban el ATRÁS del mando (código 10009) |
+
+### Apple App Store (iPhone, iPad y Apple TV)
+
+| Campo | Valor |
+| --- | --- |
+| Cuenta | 99 $ al año |
+| Proyecto | `apps/apple/` — SwiftUI, iOS 17 y tvOS 17 |
+| Bundle | `app.totalplayer.ios` y `app.totalplayer.tvos` |
+| Precio | Gratis. Sin compras dentro de la app y sin enlaces a precios web |
+| Privacidad | `https://totalplayer.app/legal/privacidad` y `PrivacyInfo.xcprivacy` |
+| Capturas | Del simulador o del aparato, con catálogo de demostración inventado |
+| Revisión | Notas en `apps/apple/APP_STORE_REVIEW.md`. Cuenta de prueba obligatoria |
+
+La app arranca vacía. El usuario añade su M3U, sus datos Xtream o entra con
+el acceso de su proveedor. En Apple TV el camino principal es el código de
+seis letras, para no teclear una URL con el mando.
 
 ### LG (webOS) — LG Content Store
 

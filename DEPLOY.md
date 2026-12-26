@@ -142,13 +142,18 @@ npx cap open android   # compila el APK/AAB en Android Studio
 
 ### Apple (iOS/iPadOS y Apple TV)
 
+La aplicación nativa está en `apps/apple/`. Se genera con XcodeGen y se
+archiva desde Xcode; los pasos están en `apps/apple/README.md` y las notas
+de revisión en `apps/apple/APP_STORE_REVIEW.md`.
+
 ```bash
-npm install @capacitor/ios
-npx cap add ios
-npx cap open ios   # requiere un Mac con Xcode
+brew install xcodegen
+cd apps/apple
+xcodegen generate
+open TotalPlayer.xcodeproj
 ```
 
-Cuenta de desarrollador: 99 $/año. Es la revisión más estricta con aplicaciones IPTV, así que conviene llegar con la app ya publicada en otras tiendas.
+Cuenta de desarrollador: 99 $/año. Es la revisión más estricta con aplicaciones IPTV, así que conviene llegar con la app ya publicada en otras tiendas. La app no lleva contenido precargado ni enlaces a precios.
 
 ### Windows y macOS (escritorio)
 

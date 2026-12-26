@@ -1,0 +1,112 @@
+name: TotalPlayer
+options:
+  bundleIdPrefix: app.totalplayer
+  deploymentTarget:
+    iOS: "17.0"
+    tvOS: "17.0"
+  createIntermediateGroups: true
+  developmentLanguage: es
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
+targets:
+  TotalPlayer:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Sources/Shared
+      - path: Sources/iOS
+      - path: Resources
+      - path: Assets.xcassets
+      - path: PrivacyInfo.xcprivacy
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.totalplayer.ios
+        PRODUCT_NAME: TotalPlayer
+        INFOPLIST_FILE: Sources/iOS/Info.plist
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        SUPPORTS_MACCATALYST: NO
+    info:
+      path: Sources/iOS/Info.plist
+      properties:
+        CFBundleDisplayName: TOTALplayer
+        CFBundleDevelopmentRegion: es
+        CFBundleLocalizations: [es, en]
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIBackgroundModes: [audio]
+        # Las listas que pega el usuario a menudo van por HTTP. Sin esto,
+        # iOS corta el vídeo antes de que AVPlayer llegue a pedirlo.
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        NSLocalNetworkUsageDescription: TOTALplayer usa la red local solo si tu propia lista está en ella.
+  TotalPlayerTV:
+    type: application
+    platform: tvOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Sources/Shared
+      - path: Sources/tvOS
+      - path: Resources
+      - path: Assets.xcassets
+      - path: PrivacyInfo.xcprivacy
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.totalplayer.tvos
+        PRODUCT_NAME: TotalPlayerTV
+        INFOPLIST_FILE: Sources/tvOS/Info.plist
+        TARGETED_DEVICE_FAMILY: "3"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIconTV
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    info:
+      path: Sources/tvOS/Info.plist
+      properties:
+        CFBundleDisplayName: TOTALplayer
+        CFBundleDevelopmentRegion: es
+        CFBundleLocalizations: [es, en]
+        UILaunchScreen: {}
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+  TotalPlayerTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Tests
+    dependencies:
+      - target: TotalPlayer
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.totalplayer.ios.pruebas
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/TotalPlayer.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/TotalPlayer"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+schemes:
+  TotalPlayer:
+    build:
+      targets:
+        TotalPlayer: all
+        TotalPlayerTests: [test]
+    test:
+      targets:
+        - TotalPlayerTests
+  TotalPlayerTV:
+    build:
+      targets:
+        TotalPlayerTV: all

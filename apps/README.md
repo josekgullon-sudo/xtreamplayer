@@ -15,7 +15,7 @@ nueva ni esperar a que nadie actualice. En estas tiendas, eso son semanas.
 | `webos/` | Televisores LG | `.ipk` con `ares-package` | Envoltorio de `/tv` |
 | `escritorio/` | Windows 10 y 11 | `.exe` y `.msi` con Tauri | Envoltorio de `/tv` |
 | `comun/` | — | — | El motor de descargas, compartido por las tres de Android |
-| — | iPhone y iPad | Ninguno: se instala desde el navegador ([/apps/movil](../app/apps/movil/page.tsx)) | — |
+| `apple/` | iPhone, iPad y Apple TV | `.ipa` con Xcode, proyecto generado con XcodeGen | Nativo: SwiftUI, AVPlayer y pantallas propias |
 
 La de Fire TV que se reparte es **`androidtv-nativo`**: es la que sirve
 `totalplayer.app/apk/tv` y la que hay que probar. `androidtv/` es el mismo
