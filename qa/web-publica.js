@@ -218,8 +218,13 @@ const check = (n, ok, d = "") => { results.push(ok); console.log(`${ok ? "✅" :
     /no incluye contenido|no proporciona/i.test(await p.locator("main").innerText()));
   /* El escaparate tiene que ser la aplicación de verdad, no un dibujo:
      si vuelven los rectángulos de colores, esta cuenta se cae */
-  check("La portada enseña capturas reales de la aplicación",
-    (await p.locator(".escaparate img[src*='/capturas/']").count()) >= 1);
+  check("La portada enseña la aplicación de verdad, en vídeo o en captura",
+    (await p.locator(".escaparate video source[src*='/capturas/demo-app.mp4'], .escaparate img[src*='/capturas/']").count()) >= 1);
+  const fondoPortada = await p.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const canalesFondo = (fondoPortada.match(/\d+/g) || []).map(Number);
+  check("La portada ya no nace sobre un fondo casi negro",
+    canalesFondo.length >= 3 && canalesFondo[0] > 220 && canalesFondo[1] > 220 && canalesFondo[2] > 220,
+    fondoPortada);
   /* Las tarjetas nacían a opacidad cero hasta que el scroll las veía.
      Una captura de página completa —y quien baja de golpe— se encontraba
      dos huecos negros. El contenido tiene que leerse sin esperar a nadie. */
@@ -240,6 +245,10 @@ const check = (n, ok, d = "") => { results.push(ok); console.log(`${ok ? "✅" :
     const r = await fetch(BASE + `/capturas/${captura}.webp`);
     check(`La captura ${captura} se sirve`, r.status === 200 && (r.headers.get("content-type") || "").includes("image"));
   }
+  const demo = await fetch(BASE + "/capturas/demo-app.mp4");
+  check("El vídeo demo de la aplicación se sirve",
+    demo.status === 200 && (demo.headers.get("content-type") || "").includes("video"),
+    `${demo.status} ${demo.headers.get("content-type") || ""}`);
 
   for (const [texto, ruta] of [["Precios", "/precios"], ["Aplicaciones", "/apps"], ["Para proveedores", "/proveedores"], ["Ayuda", "/faq"]]) {
     await p.locator(`.nav-links a:has-text("${texto}")`).click();

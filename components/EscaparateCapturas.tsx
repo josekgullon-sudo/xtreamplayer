@@ -1,26 +1,34 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 /**
- * El escaparate de la home: capturas reales de TotalPlayer, no un dibujo.
+ * El escaparate de la home: la aplicación de verdad, no un dibujo.
  *
- * La maqueta de HTML parecía un boceto —rectángulos de color y tres líneas
- * de texto— y en el móvil se leía como una web a medio hacer. Estas
- * imágenes salen de la aplicación de verdad, con un catálogo inventado.
- * El selector cambia de pantalla sin recargar: quien entra quiere ver
- * cómo se ve, no leer otra promesa.
+ * La maqueta de HTML parecía un boceto, y una captura quieta no enseñaba
+ * que el reproductor se usa. El primer plano es un vídeo de TotalPlayer
+ * navegando —catálogo, directo y película— y las otras pestañas siguen
+ * siendo las pantallas fijas, para quien quiera mirarlas con calma.
  */
 
-type Vista = "inicio" | "directo" | "movil" | "reproductor";
+type Vista = "demo" | "directo" | "movil" | "reproductor";
 
-const VISTAS: { id: Vista; escritorio: string; movil: string; src: string; alt: string; telefono?: boolean }[] = [
+const VISTAS: {
+  id: Vista;
+  escritorio: string;
+  movil: string;
+  src: string;
+  alt: string;
+  telefono?: boolean;
+  video?: boolean;
+}[] = [
   {
-    id: "inicio",
-    escritorio: "Inicio",
-    movil: "TV y Web",
+    id: "demo",
+    escritorio: "Demo en vídeo",
+    movil: "Demo",
     src: "/capturas/inicio-web.webp",
-    alt: "Pantalla de inicio de TOTALplayer con el destacado, seguir viendo y carátulas",
+    alt: "TotalPlayer en marcha: catálogo, televisión en directo y reproductor",
+    video: true,
   },
   {
     id: "directo",
@@ -47,28 +55,51 @@ const VISTAS: { id: Vista; escritorio: string; movil: string; src: string; alt: 
 ];
 
 export default function EscaparateCapturas() {
-  const [vista, setVista] = useState<Vista>("inicio");
+  const [vista, setVista] = useState<Vista>("demo");
   const [estrecho, setEstrecho] = useState(false);
+  const [quieto, setQuieto] = useState(false);
+  const video = useRef<HTMLVideoElement>(null);
   const panelId = useId();
 
   useEffect(() => {
-    const mq = window.matchMedia("(max-width: 760px)");
-    const mirar = () => {
-      setEstrecho(mq.matches);
-      if (mq.matches) setVista((v) => (v === "inicio" ? "movil" : v));
+    const ancho = window.matchMedia("(max-width: 760px)");
+    const movimiento = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const mirarAncho = () => setEstrecho(ancho.matches);
+    const mirarMovimiento = () => setQuieto(movimiento.matches);
+    mirarAncho();
+    mirarMovimiento();
+    ancho.addEventListener("change", mirarAncho);
+    movimiento.addEventListener("change", mirarMovimiento);
+    return () => {
+      ancho.removeEventListener("change", mirarAncho);
+      movimiento.removeEventListener("change", mirarMovimiento);
     };
-    mirar();
-    mq.addEventListener("change", mirar);
-    return () => mq.removeEventListener("change", mirar);
   }, []);
+
+  /*
+   * Con movimiento reducido el vídeo no arranca solo: se queda el cartel
+   * de la portada. Y al salir de la pestaña se pausa, para que no siga
+   * gastando batería detrás de una captura que ya no se ve.
+   */
+  useEffect(() => {
+    const nodo = video.current;
+    if (!nodo) return;
+    if (vista !== "demo" || quieto) {
+      nodo.pause();
+      return;
+    }
+    nodo.play().catch(() => {
+      /* El navegador puede negar el autoplay; el cartel sigue a la vista. */
+    });
+  }, [vista, quieto]);
 
   const actual = VISTAS.find((v) => v.id === vista) || VISTAS[0];
   const enMovil = Boolean(actual.telefono);
-  const visibles = estrecho ? VISTAS.filter((v) => v.id !== "reproductor") : VISTAS;
+  const enVideo = Boolean(actual.video);
 
   const mover = (delta: number) => {
-    const i = visibles.findIndex((v) => v.id === vista);
-    const siguiente = visibles[(i + delta + visibles.length) % visibles.length];
+    const i = VISTAS.findIndex((v) => v.id === vista);
+    const siguiente = VISTAS[(i + delta + VISTAS.length) % VISTAS.length];
     setVista(siguiente.id);
   };
 
@@ -88,7 +119,7 @@ export default function EscaparateCapturas() {
           }
         }}
       >
-        {visibles.map((v) => (
+        {VISTAS.map((v) => (
           <button
             key={v.id}
             type="button"
@@ -124,15 +155,29 @@ export default function EscaparateCapturas() {
         ) : (
           <>
             <figure className="escaparate-pantalla">
-              <img
-                src={actual.src}
-                alt={actual.alt}
-                width={1440}
-                height={900}
-                fetchPriority={vista === "inicio" ? "high" : undefined}
-              />
+              {enVideo ? (
+                <video
+                  ref={video}
+                  autoPlay={!quieto}
+                  muted
+                  loop
+                  playsInline
+                  poster="/capturas/inicio-web.webp"
+                  preload="metadata"
+                  aria-label={actual.alt}
+                >
+                  <source src="/capturas/demo-app.mp4" type="video/mp4" />
+                </video>
+              ) : (
+                <img
+                  src={actual.src}
+                  alt={actual.alt}
+                  width={1440}
+                  height={900}
+                />
+              )}
             </figure>
-            {vista === "inicio" && (
+            {enVideo && (
               <figure className="escaparate-telefono escaparate-telefono-lado">
                 <img
                   src="/capturas/movil-inicio.webp"

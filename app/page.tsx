@@ -89,7 +89,7 @@ export default function HomePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
       <BarraAviso aviso={AVISO} />
       <SiteHeader />
-      <main>
+      <main className="home">
         {/*
           El primer golpe de vista tiene que contestar tres cosas sin bajar:
           qué es esto, por dónde entra el cliente y por dónde entra el
@@ -126,8 +126,8 @@ export default function HomePage() {
             <div className="hero-visual">
               <EscaparateCapturas />
               <p className="maqueta-nota">
-                Capturas de interfaz con catálogo ficticio. TOTALplayer es un reproductor: no
-                proporciona, aloja ni vende canales, películas ni listas.
+                Vídeo y capturas de la aplicación con catálogo ficticio. TOTALplayer es un
+                reproductor: no proporciona, aloja ni vende canales, películas ni listas.
               </p>
             </div>
           </div>
