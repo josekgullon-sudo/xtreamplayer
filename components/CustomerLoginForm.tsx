@@ -103,13 +103,13 @@ export default function CustomerLoginForm({
 
   const content = (
     <div className="card auth-card" style={embedded ? { maxWidth: "none" } : undefined}>
-        <h1>Entra con tu acceso</h1>
+        <h1 id="cu-titulo">Entra con tu acceso</h1>
         <p className="auth-sub">
           Introduce el usuario y la contraseña que te dio {brandName || "tu proveedor"}. Tu lista se cargará sola:
           no tienes que configurar nada.
         </p>
         {error && (
-          <div className="error-box" style={{ marginBottom: 16 }} role="alert">
+          <div className="error-box" id="cu-error" style={{ marginBottom: 16 }} role="alert">
             {error}
           </div>
         )}
@@ -139,29 +139,37 @@ export default function CustomerLoginForm({
             ))}
           </div>
         )}
-        <form onSubmit={submit}>
+        <form onSubmit={submit} aria-labelledby="cu-titulo">
           <div className="auth-field">
             <label className="label" htmlFor="cu-user">Usuario o email</label>
             <input
               id="cu-user"
+              name="username"
               className="input"
               required
               autoCapitalize="none"
               autoCorrect="off"
+              autoComplete="username"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="El usuario que te dieron"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "cu-error" : undefined}
             />
           </div>
           <div className="auth-field">
             <label className="label" htmlFor="cu-pass">Contraseña</label>
             <input
               id="cu-pass"
+              name="password"
               className="input"
               type="password"
+              autoComplete="current-password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "cu-error" : undefined}
             />
           </div>
           <button className="btn btn-primary" style={{ width: "100%" }} disabled={busy}>

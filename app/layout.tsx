@@ -8,7 +8,7 @@ import { SITE_NAME, SITE_URL, SITE_DESCRIPTION, ADSENSE_CLIENT } from "@/lib/sit
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${SITE_NAME} — Reproductor IPTV online para Xtream Codes y M3U`,
+    default: `${SITE_NAME} — Reproductor multimedia para tele, móvil y navegador`,
     template: `%s | ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,
@@ -26,14 +26,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
-    title: `${SITE_NAME} — Reproductor IPTV online para Xtream Codes y M3U`,
+    title: `${SITE_NAME} — Reproductor multimedia para tele, móvil y navegador`,
     description: SITE_DESCRIPTION,
     url: SITE_URL,
     locale: "es_ES",
   },
   twitter: {
     card: "summary_large_image",
-    title: `${SITE_NAME} — Reproductor IPTV online`,
+    title: `${SITE_NAME} — Reproductor multimedia`,
     description: SITE_DESCRIPTION,
   },
   robots: { index: true, follow: true },

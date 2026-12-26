@@ -19,6 +19,16 @@ export default function SiteHeader() {
   const enReproductor = ruta.startsWith("/player");
   const enPanel = ruta.startsWith("/panel") || ruta.startsWith("/admin");
   const sinMenu = enReproductor || enPanel;
+  /* En las puertas de entrar, «Entrar» y «Ver lista» repetían lo que la
+     propia pantalla ya pide. Quien está escribiendo su usuario no necesita
+     un segundo botón que le lleve al mismo sitio. */
+  const enPuerta =
+    ruta.startsWith("/acceso") ||
+    ruta.startsWith("/login") ||
+    ruta.startsWith("/registro") ||
+    ruta.startsWith("/recuperar") ||
+    ruta.startsWith("/restablecer") ||
+    ruta.startsWith("/proveedores/registro");
 
   /*
    * Hay dos formas de estar dentro: con cuenta propia (email) o con el
@@ -199,13 +209,20 @@ export default function SiteHeader() {
                   lo más llamativo de la pantalla era una cuenta que el que ya
                   está viendo su lista no necesita — compitiendo con el botón de
                   reproducir, que es lo único que tiene que gritar aquí */}
-              <Link href="/acceso" className="btn btn-sm btn-ghost">
-                Entrar
-              </Link>
-              {!enReproductor && (
+              {!enPuerta && (
+                <Link href="/acceso" className="btn btn-sm btn-ghost">
+                  Entrar
+                </Link>
+              )}
+              {!enReproductor && !enPuerta && (
                 <Link href="/player" className="btn btn-primary btn-sm">
                   <span className="oculta-movil">Ver mi lista</span>
                   <span className="solo-movil">Ver lista</span>
+                </Link>
+              )}
+              {enPuerta && (
+                <Link href="/" className="btn btn-sm btn-ghost">
+                  Inicio
                 </Link>
               )}
             </>

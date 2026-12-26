@@ -361,7 +361,11 @@ const ck = (sc, n) => {
    * una fila de caras si nadie lo ha probado.
    */
   await p2.locator(".pa-card:has-text('Estreno 1')").first().click();
-  await p2.waitForSelector(".ficha-caras li", { timeout: 20000 });
+  /* TMDB llega después de pintar la ficha: contar en cuanto aparece la
+     primera cara deja la prueba a merced de esa carrera, y una vez falló
+     con «4 caras» porque el recuento del detalle llegó un instante después
+     que el de la aserción. Se espera a las cuatro. */
+  await p2.waitForFunction(() => document.querySelectorAll(".ficha-caras li").length === 4, { timeout: 20000 });
   const caras = await p2.locator(".ficha-caras li").count();
   check("La ficha enseña el reparto con cara y nombre", caras === 4, `${caras} caras`);
   /*
@@ -419,6 +423,7 @@ const ck = (sc, n) => {
   await p2.waitForSelector(".pa-episode", { timeout: 20000 });
   check("La ficha de la serie ocupa la pantalla, sin vídeo encima", (await p2.locator("video").count()) === 0);
   const fichaSerie = await p2.locator(".ficha").innerText();
+  await p2.waitForFunction(() => document.querySelectorAll(".ficha-caras li").length === 4, { timeout: 20000 });
   /*
    * El reparto de la serie, también con cara.
    *

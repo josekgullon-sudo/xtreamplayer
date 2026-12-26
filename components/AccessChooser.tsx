@@ -53,7 +53,7 @@ export default function AccessChooser({ initial = "cliente" }: { initial?: "clie
         {/* Al proveedor se le ofrece recuperar la contraseña; al cliente no,
             porque la suya la tiene su proveedor y es él quien se la cambia:
             mandarle un correo que nunca le va a llegar es peor que nada */}
-        <p style={{ textAlign: "center", marginTop: 14, fontSize: 13.5 }}>
+        <p className="auth-alt">
           {tab === "proveedor" ? (
             <Link href="/recuperar?rol=proveedor">He olvidado mi contraseña</Link>
           ) : (
@@ -71,7 +71,7 @@ export default function AccessChooser({ initial = "cliente" }: { initial?: "clie
           cuatro decisiones; puestas así se ven por lo que son: por si no eres
           ninguno de los dos de arriba.
         */}
-        <p style={{ textAlign: "center", marginTop: 22, fontSize: 13, color: "var(--text-faint)" }}>
+        <p className="auth-alt" style={{ fontSize: 14, color: "var(--text-dim)" }}>
           Otra forma de entrar: <Link href="/player">con mi propia lista</Link>
           {" · "}
           <Link href="/login">con mi cuenta de TOTALplayer</Link>

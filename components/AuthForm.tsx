@@ -39,22 +39,23 @@ function AuthFormInner({ mode }: { mode: "login" | "register" }) {
   return (
     <div className="auth-wrap escena">
       <div className="card auth-card">
-        <h1>{mode === "login" ? "Inicia sesión" : "Crea tu cuenta gratis"}</h1>
+        <h1 id="auth-titulo">{mode === "login" ? "Inicia sesión" : "Crea tu cuenta gratis"}</h1>
         <p className="auth-sub">
           {mode === "login"
             ? "Accede a tus listas sincronizadas en todos tus dispositivos."
             : "Incluye 15 días de Premium gratis: sin tarjeta, sin permanencia. Al acabar, sigues gratis para siempre."}
         </p>
         {error && (
-          <div className="error-box" style={{ marginBottom: 16 }} role="alert">
+          <div className="error-box" id="auth-error" style={{ marginBottom: 16 }} role="alert">
             {error}
           </div>
         )}
-        <form onSubmit={submit}>
+        <form onSubmit={submit} aria-labelledby="auth-titulo">
           <div className="auth-field">
             <label className="label" htmlFor="email">Email</label>
             <input
               id="email"
+              name="email"
               className="input"
               type="email"
               autoComplete="email"
@@ -62,12 +63,15 @@ function AuthFormInner({ mode }: { mode: "login" | "register" }) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="tu@email.com"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "auth-error" : undefined}
             />
           </div>
           <div className="auth-field">
             <label className="label" htmlFor="password">Contraseña</label>
             <input
               id="password"
+              name="password"
               className="input"
               type="password"
               autoComplete={mode === "login" ? "current-password" : "new-password"}
@@ -76,6 +80,8 @@ function AuthFormInner({ mode }: { mode: "login" | "register" }) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={mode === "register" ? "Mínimo 8 caracteres" : "Tu contraseña"}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "auth-error" : undefined}
             />
           </div>
           <button className="btn btn-primary" style={{ width: "100%" }} disabled={busy}>

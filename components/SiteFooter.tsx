@@ -10,8 +10,7 @@ export default function SiteFooter() {
               <span className="logo-nombre">TOTAL<span className="logo-play">player</span></span>
             </div>
             <p style={{ fontSize: 13.5, color: "var(--text-faint)" }}>
-              El reproductor IPTV web más rápido para Xtream Codes y listas M3U. Sin instalaciones, sin
-              complicaciones.
+              Reproductor multimedia multiplataforma. No incluye canales, películas ni listas.
             </p>
           </div>
           <div className="footer-col">
@@ -23,8 +22,11 @@ export default function SiteFooter() {
           </div>
           <div className="footer-col">
             <h4>Cuenta</h4>
+            <Link href="/acceso">Entrar con mi acceso</Link>
             <Link href="/registro">Crear cuenta gratis</Link>
             <Link href="/login">Iniciar sesión</Link>
+            <Link href="/proveedores/registro">Alta de proveedor</Link>
+            <Link href="/acceso?rol=proveedor">Acceso de proveedor</Link>
           </div>
           <div className="footer-col">
             <h4>Legal</h4>

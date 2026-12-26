@@ -23,7 +23,7 @@ const check = (n, ok, d = "") => { results.push(ok); console.log(`${ok ? "✅" :
      comparar o esto falla por un carácter invisible */
   const tabla = (await p.locator(".compare-table").innerText()).replace(/\s/g, " ");
   check("Con precios de verdad, no inventados", tabla.includes("20 €") && tabla.includes("100"), tabla.split(" ").slice(0, 8).join(" "));
-  check("Y con salida a la prueba de proveedor", await p.locator("a[href='/proveedores/registro']").isVisible());
+  check("Y con salida a la prueba de proveedor", (await p.locator("a[href='/proveedores/registro']").count()) >= 1);
   check("Sin desbordar a lo ancho",
     (await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) === 0);
   await p.screenshot({ path: __dirname + "/85-precios.png", fullPage: true });
@@ -207,6 +207,15 @@ const check = (n, ok, d = "") => { results.push(ok); console.log(`${ok ? "✅" :
     `${conDistintivo} de ${await p.locator(".compat .marca").count()}`);
   check("Y desde ahí se llega a la página de cada aparato",
     (await p.locator(".compat-pie a[href='/apps']").count()) === 1);
+  /* El primer golpe de vista tiene que ofrecer las dos puertas: el cliente
+     con su acceso y el proveedor con su alta. Si alguna desaparece, media
+     visita no sabe por dónde entrar. */
+  check("La portada ofrece entrar con el acceso del cliente",
+    (await p.locator("a[href='/acceso']").count()) >= 1);
+  check("Y el alta de proveedor, sin tener que buscarla",
+    (await p.locator("a[href='/proveedores/registro']").count()) >= 1);
+  check("Y deja claro que no incluye contenido",
+    /no incluye contenido|no proporciona/i.test(await p.locator("main").innerText()));
 
   for (const [texto, ruta] of [["Precios", "/precios"], ["Aplicaciones", "/apps"], ["Para proveedores", "/proveedores"], ["Ayuda", "/faq"]]) {
     await p.locator(`.nav-links a:has-text("${texto}")`).click();

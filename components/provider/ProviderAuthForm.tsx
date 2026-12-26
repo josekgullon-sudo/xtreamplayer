@@ -42,27 +42,29 @@ export default function ProviderAuthForm({
 
   const content = (
     <div className="card auth-card" style={embedded ? { maxWidth: "none" } : undefined}>
-        <h1>{mode === "login" ? "Acceso proveedores" : "Crea tu cuenta de proveedor"}</h1>
+        <h1 id="p-titulo">{mode === "login" ? "Acceso proveedores" : "Crea tu cuenta de proveedor"}</h1>
         <p className="auth-sub">
           {mode === "login"
             ? "Entra a tu panel para gestionar clientes y tu plan."
             : "7 días de prueba con 10 clientes incluidos. Sin tarjeta."}
         </p>
         {error && (
-          <div className="error-box" style={{ marginBottom: 16 }} role="alert">
+          <div className="error-box" id="p-error" style={{ marginBottom: 16 }} role="alert">
             {error}
           </div>
         )}
-        <form onSubmit={submit}>
+        <form onSubmit={submit} aria-labelledby="p-titulo">
           {mode === "register" && (
             <div className="auth-field">
               <label className="label" htmlFor="p-company">Nombre del servicio</label>
               <input
                 id="p-company"
+                name="company"
                 className="input"
+                autoComplete="organization"
                 value={company}
                 onChange={(e) => setCompany(e.target.value)}
-                placeholder="Mi IPTV"
+                placeholder="Nombre de tu servicio"
               />
             </div>
           )}
@@ -70,6 +72,7 @@ export default function ProviderAuthForm({
             <label className="label" htmlFor="p-email">Email</label>
             <input
               id="p-email"
+              name="email"
               className="input"
               type="email"
               autoComplete="email"
@@ -77,12 +80,15 @@ export default function ProviderAuthForm({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="tu@empresa.com"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "p-error" : undefined}
             />
           </div>
           <div className="auth-field">
             <label className="label" htmlFor="p-pass">Contraseña</label>
             <input
               id="p-pass"
+              name="password"
               className="input"
               type="password"
               autoComplete={mode === "login" ? "current-password" : "new-password"}
@@ -91,6 +97,8 @@ export default function ProviderAuthForm({
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={mode === "register" ? "Mínimo 8 caracteres" : "Tu contraseña"}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "p-error" : undefined}
             />
           </div>
           <button className="btn btn-primary" style={{ width: "100%" }} disabled={busy}>

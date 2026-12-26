@@ -6491,3 +6491,402 @@ tr:hover .celda-caduca .act-renovar,
   font-size: 13px; line-height: 1.55; color: var(--text);
 }
 .ajustes-soporte { margin: 18px 0 0; font-size: 13px; color: var(--text-dim); text-align: center; }
+
+/* ============ Rediseño: portada, acceso, paneles ============ */
+
+/*
+ * El cine se ve a oscuras. El tema ya era oscuro; lo que faltaba era
+ * jerarquía y que el primer golpe de vista cupiera entero. Estos retoques
+ * no cambian la marca —sigue el rojo y el gris neutro—: cambian el orden
+ * de lectura y el tamaño de lo que se pulsa.
+ */
+:root {
+  color-scheme: dark;
+}
+
+html { color-scheme: dark; }
+
+:focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: 3px;
+}
+
+.btn {
+  min-height: 44px;
+}
+.btn-lg { min-height: 52px; }
+.btn-sm { min-height: 40px; }
+
+.input,
+select.input,
+textarea.input {
+  font-size: 16px;
+  min-height: 48px;
+}
+
+.panel-card-value,
+.panel-table td,
+.panel-table th,
+.compare-table td,
+.compare-table th,
+.price,
+.home-plan-precio,
+.home-plan-cupo,
+.pa-osd-t {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Portada: dos columnas, acciones a la izquierda, producto a la derecha ---- */
+
+.hero {
+  padding: 48px 0 36px;
+  text-align: left;
+}
+.hero-rejilla {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 40px 48px;
+  align-items: start;
+}
+.hero h1 {
+  font-size: clamp(2rem, 1.2rem + 2.4vw, 3.35rem);
+  max-width: 14ch;
+  margin: 0 0 18px;
+  text-align: left;
+}
+.hero p.sub {
+  margin: 0 0 26px;
+  max-width: 38rem;
+  text-align: left;
+  font-size: clamp(1.02rem, 0.95rem + 0.3vw, 1.2rem);
+}
+.hero-cta { justify-content: flex-start; }
+.hero-note {
+  text-align: left;
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.hero-caminos {
+  display: grid;
+  gap: 8px;
+  margin-top: 22px;
+}
+.hero-camino {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--hairline);
+  background: var(--bg-elev);
+  color: var(--text);
+  text-decoration: none !important;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+.hero-camino:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-elev-2);
+}
+.hero-camino-icono {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--surface-quiet);
+  color: var(--text-dim);
+}
+.hero-camino b { display: block; font-size: 15px; font-weight: 700; }
+.hero-camino small { display: block; font-size: 13px; color: var(--text-dim); line-height: 1.35; }
+
+.hero-visual { min-width: 0; }
+.hero-visual .maqueta-nota { text-align: left; margin: 14px 0 0; max-width: none; }
+
+@media (max-width: 980px) {
+  .hero { padding: 28px 0 20px; }
+  .hero-rejilla { grid-template-columns: 1fr; gap: 28px; }
+  .hero h1 { max-width: none; }
+  .hero-cta { flex-direction: column; }
+  .hero-cta .btn { width: 100%; }
+}
+
+/* ---- Maqueta de tres aparatos, cada uno en su marco ---- */
+
+.maqueta {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.maqueta-tele,
+.maqueta-web,
+.maqueta-movil {
+  margin: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
+}
+.maqueta-tele {
+  aspect-ratio: auto;
+  min-height: 0;
+  border-radius: 16px;
+}
+.maqueta-tele-cuerpo {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  min-height: 248px;
+}
+.maqueta-abajo {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 12px;
+}
+.maqueta-carril {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 0;
+  background: var(--bg-elev);
+  border-right: 1px solid var(--hairline);
+}
+.maqueta-carril-punto {
+  width: 22px;
+  height: 22px;
+  border-radius: 8px;
+  background: var(--surface-quiet);
+}
+.maqueta-carril-punto.activo { background: var(--bg-hover); box-shadow: inset 0 0 0 1px var(--border-strong); }
+.maqueta-tele-main { display: flex; flex-direction: column; min-width: 0; }
+.maqueta-barra { justify-content: space-between; }
+.maqueta-vivo {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff;
+  background: var(--accent);
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+.maqueta-banner { min-height: 118px; }
+.maqueta-canales {
+  display: grid;
+  gap: 4px;
+  padding: 8px 12px 4px;
+}
+.maqueta-canal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--surface-quiet);
+}
+.maqueta-canal-n {
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-faint);
+  width: 1.6em;
+}
+.maqueta-canal b { display: block; font-size: 12px; }
+.maqueta-canal small { display: block; font-size: 10px; color: var(--text-dim); }
+.maqueta-fila { height: 78px; padding: 8px 12px 12px; }
+.maqueta-play { display: none; }
+.maqueta-tele::after { display: none; }
+
+.maqueta-web { display: block; }
+.maqueta-pie-aparato {
+  display: block;
+  padding: 8px 12px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.maqueta-movil {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 10px 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.maqueta-movil-canal {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.maqueta-movil-canal span {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  color: var(--text-faint);
+}
+.maqueta-movil-canal b { color: var(--text); font-weight: 650; }
+.maqueta-movil-capsula {
+  display: flex;
+  justify-content: space-around;
+  margin: 8px 6px 4px;
+  padding: 8px 6px;
+  border-radius: 999px;
+  background: var(--bg-elev);
+  border: 1px solid var(--hairline);
+}
+.maqueta-movil-capsula i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-faint);
+}
+.maqueta-movil-capsula i.activo { background: var(--accent); }
+
+.maqueta-web-barra {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 10px;
+  background: var(--bg-elev-2);
+  border-bottom: 1px solid var(--hairline);
+}
+.maqueta-web-barra span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+.maqueta-web-barra em {
+  margin-left: 8px;
+  font-style: normal;
+  font-size: 10px;
+  color: var(--text-faint);
+}
+.maqueta-web-cuerpo { padding: 12px; }
+.maqueta-web-t { display: block; font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+.maqueta-web-fila { display: flex; gap: 6px; height: 64px; }
+
+@media (max-width: 720px) {
+  .maqueta-abajo { grid-template-columns: 1fr; }
+  .maqueta-canales { display: none; }
+  .maqueta-tele-cuerpo { min-height: 220px; }
+}
+
+/* ---- Planes y descargas de la portada ---- */
+
+.home-planes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.home-plan {
+  background: var(--bg-elev);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  padding: 20px 18px;
+}
+.home-plan h3 { font-size: 15px; font-weight: 700; color: var(--text-dim); margin-bottom: 8px; }
+.home-plan-precio {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.home-plan-precio span { font-size: 14px; font-weight: 600; color: var(--text-faint); margin-left: 4px; }
+.home-plan-cupo { margin-top: 8px; color: var(--text-dim); font-size: 14px; }
+.home-planes-cta {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 28px;
+}
+
+.home-descargas {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.home-descarga {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 132px;
+  padding: 20px 18px;
+  border-radius: var(--radius);
+  border: 1px solid var(--hairline);
+  background: var(--bg-elev);
+  color: var(--text);
+  text-decoration: none !important;
+}
+.home-descarga:hover { border-color: var(--border-strong); background: var(--bg-elev-2); }
+.home-descarga b { font-size: 16px; }
+.home-descarga small { color: var(--text-dim); font-size: 13.5px; line-height: 1.4; }
+
+.home-cierre { text-align: center; padding-bottom: 88px; }
+
+@media (max-width: 900px) {
+  .home-planes, .home-descargas { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) {
+  .home-planes, .home-descargas { grid-template-columns: 1fr; }
+  .home-planes-cta { flex-direction: column; }
+  .home-planes-cta .btn { width: 100%; }
+}
+
+/* ---- Acceso: más aire, campos que no hacen zoom en iOS ---- */
+
+.auth-wrap { padding: 32px 16px 48px; align-items: flex-start; }
+@media (min-width: 720px) {
+  .auth-wrap { align-items: center; }
+}
+.auth-card { max-width: 440px; padding: 28px 24px; }
+.auth-card h1 { font-size: clamp(1.45rem, 1.2rem + 1vw, 1.75rem); }
+.auth-card .btn { min-height: 48px; width: 100%; }
+.access-tab { min-height: 56px; }
+.access-tabs { margin-bottom: 14px; }
+
+@media (max-width: 480px) {
+  .access-tab small { display: block; }
+}
+
+/* ---- Reproductor: atajos de teclado solo donde hay teclado ---- */
+
+@media (hover: none) and (pointer: coarse) {
+  .pa-shortcuts { display: none; }
+}
+@media (max-width: 900px) {
+  .pa-shortcuts { display: none; }
+}
+
+.pa-welcome { padding: 32px 20px 48px; }
+.pa-welcome-vias .btn { min-height: 52px; }
+
+/* ---- Paneles: tablas más legibles ---- */
+
+.panel-table th, .panel-table td { padding: 13px 16px; }
+.panel-table td { font-size: 14.5px; }
+.panel-card-value { letter-spacing: -0.03em; }
+.panel-main h1, .panel-head h1 { letter-spacing: -0.03em; }
+
+.site-footer { padding-bottom: 56px; }
+.footer-col a { min-height: 32px; display: flex; align-items: center; }
