@@ -32,4 +32,14 @@ final class AnalizadorM3UTests: XCTestCase {
         let canales = AnalizadorM3U.analizar(texto)
         XCTAssertEqual(canales.first?.nombre, "Noticias, edición tarde")
     }
+
+    func testComaDentroDeAtributoEntrecomillado() {
+        let texto = """
+        #EXTINF:-1 group-title="Cine, estrenos",Canal con grupo
+        https://ejemplo.test/c.ts
+        """
+        let canales = AnalizadorM3U.analizar(texto)
+        XCTAssertEqual(canales.first?.nombre, "Canal con grupo")
+        XCTAssertEqual(canales.first?.categoriaId, "Cine, estrenos")
+    }
 }

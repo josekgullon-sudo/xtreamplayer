@@ -51,12 +51,31 @@ enum AnalizadorM3U {
         let grupo = atributo("group-title", en: linea)
         let epg = atributo("tvg-id", en: linea)
         let nombre: String
-        if let coma = linea.lastIndex(of: ",") {
+        // La primera coma fuera de comillas separa los atributos del nombre.
+        // La última no vale: «Noticias, edición tarde» lleva coma en el
+        // propio nombre, y un group-title también puede llevarla dentro
+        // de las comillas.
+        if let coma = primeraComaFueraDeComillas(linea) {
             nombre = String(linea[linea.index(after: coma)...]).trimmingCharacters(in: .whitespaces)
         } else {
             nombre = atributo("tvg-name", en: linea)
         }
         return (nombre.isEmpty ? "Canal" : nombre, logo, grupo, epg)
+    }
+
+    private static func primeraComaFueraDeComillas(_ linea: String) -> String.Index? {
+        var dentro = false
+        var indice = linea.startIndex
+        while indice < linea.endIndex {
+            let caracter = linea[indice]
+            if caracter == "\"" {
+                dentro.toggle()
+            } else if caracter == "," && !dentro {
+                return indice
+            }
+            indice = linea.index(after: indice)
+        }
+        return nil
     }
 
     private static func atributo(_ clave: String, en linea: String) -> String {
