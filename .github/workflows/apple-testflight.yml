@@ -148,60 +148,62 @@ jobs:
           set -euo pipefail
           echo "Número de compilación: $BUILD_NUM"
 
-          EXPORT_PLIST="$RUNNER_TEMP/ExportOptions.plist"
-          # El plist se escribe con Python para que no herede la sangría del YAML.
-          python3 -c 'import plistlib,sys; plistlib.dump({"method":"app-store-connect","destination":"upload","signingStyle":"automatic","teamID":sys.argv[2],"uploadSymbols":True,"manageAppVersionAndBuildNumber":False}, open(sys.argv[1],"wb"))' "$EXPORT_PLIST" "$APPLE_TEAM_ID"
-
           archivar_y_subir() {
-            local esquema="$1"
-            local destino="$2"
-            local archivo="$3"
-            local salida="$4"
-            # Firma ad hoc, sin perfil. Un perfil de desarrollo exige un
-            # iPhone registrado, y una cuenta nueva no tiene ninguno.
-            # Sin firma, el binario sale sin LC_CODE_SIGNATURE y la
-            # exportación no puede re-firmarlo para App Store.
+            local plataforma="$1"
+            local esquema="$2"
+            local destino="$3"
+            local archivo="$4"
+            local salida="$5"
+            # Certificado de distribución y perfil App Store: no piden
+            # ningún aparato registrado. iOS 26.5 rechaza la firma ad hoc.
+            python3 "$GITHUB_WORKSPACE/.github/scripts/apple_signing.py" "$plataforma"
+            set -a
+            # shellcheck disable=SC1091
+            source "$RUNNER_TEMP/firma-apple/firma-${plataforma}.env"
+            set +a
+
             xcodebuild archive \
               -project TotalPlayer.xcodeproj \
               -scheme "$esquema" \
               -destination "$destino" \
               -archivePath "$archivo" \
               -configuration Release \
+              CODE_SIGN_STYLE=Manual \
               DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
-              CURRENT_PROJECT_VERSION="$BUILD_NUM" \
-              CODE_SIGNING_ALLOWED=YES \
-              CODE_SIGNING_REQUIRED=NO \
-              CODE_SIGN_IDENTITY="-" \
-              PROVISIONING_PROFILE_SPECIFIER=""
+              CODE_SIGN_IDENTITY="$SIGN_IDENTITY_SHA1" \
+              PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
+              CURRENT_PROJECT_VERSION="$BUILD_NUM"
+
+            APP_ARCHIVO=$(find "$archivo/Products" -name "*.app" -maxdepth 3 | head -1)
+            if [ -z "$APP_ARCHIVO" ]; then
+              echo "El archivo no contiene la aplicación"
+              exit 1
+            fi
+            codesign -dvv "$APP_ARCHIVO"
+            codesign --verify --deep --strict "$APP_ARCHIVO"
+
+            EXPORT_PLIST="$RUNNER_TEMP/ExportOptions-${plataforma}.plist"
+            python3 -c 'import plistlib,sys; plistlib.dump({"method":"app-store-connect","destination":"upload","signingStyle":"manual","signingCertificate":sys.argv[3],"teamID":sys.argv[2],"provisioningProfiles":{sys.argv[4]:sys.argv[5]},"uploadSymbols":True,"manageAppVersionAndBuildNumber":False}, open(sys.argv[1],"wb"))' \
+              "$EXPORT_PLIST" "$APPLE_TEAM_ID" "$SIGN_IDENTITY_SHA1" "$BUNDLE_ID" "$PROFILE_NAME"
+
             if ! xcodebuild -exportArchive \
               -archivePath "$archivo" \
               -exportOptionsPlist "$EXPORT_PLIST" \
               -exportPath "$salida" \
-              -allowProvisioningUpdates \
               -authenticationKeyPath "$KEY_PATH" \
               -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
               -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"; then
               echo "La exportación falló. Firma del archivo y registro de distribución:"
-              APP_ARCHIVO=$(find "$archivo/Products" -name "*.app" -maxdepth 3 | head -1)
-              if [ -n "$APP_ARCHIVO" ]; then
-                codesign -dv --verbose=4 "$APP_ARCHIVO" || true
-              fi
-              find /var/folders -name "IDEDistribution.standard.log" -o -name "*.xcdistributionlogs" 2>/dev/null | head -20
+              codesign -dv --verbose=4 "$APP_ARCHIVO" || true
+              find /var/folders -name "IDEDistribution.standard.log" 2>/dev/null | head -20
               find "$RUNNER_TEMP" "$archivo" -name "IDEDistribution*.log" 2>/dev/null | head -20
               exit 1
-            fi
-            APP_EXPORT=$(find "$salida" -name "*.ipa" | head -1)
-            if [ -n "$APP_EXPORT" ]; then
-              echo "IPA generado: $APP_EXPORT"
-            fi
-            APP_FIRMADA=$(find "$archivo/Products" -name "*.app" -maxdepth 3 | head -1)
-            if [ -n "$APP_FIRMADA" ]; then
-              codesign -dv --verbose=4 "$APP_FIRMADA" || true
             fi
           }
 
           if [ "$PLATFORM" = "ios" ] || [ "$PLATFORM" = "both" ]; then
             archivar_y_subir \
+              ios \
               TotalPlayer \
               "generic/platform=iOS" \
               "$RUNNER_TEMP/TotalPlayer-iOS.xcarchive" \
@@ -209,6 +211,7 @@ jobs:
           fi
           if [ "$PLATFORM" = "tvos" ] || [ "$PLATFORM" = "both" ]; then
             archivar_y_subir \
+              tvos \
               TotalPlayerTV \
               "generic/platform=tvOS" \
               "$RUNNER_TEMP/TotalPlayer-tvOS.xcarchive" \
@@ -224,3 +227,9 @@ jobs:
             rm -f "$RUNNER_TEMP/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8"
           fi
           rm -f "${KEY_PATH:-}"
+          if [ -f "$RUNNER_TEMP/firma-apple/build.keychain-db" ]; then
+            security delete-keychain "$RUNNER_TEMP/firma-apple/build.keychain-db" || true
+          fi
+          # La clave privada, el p12 y la contraseña del llavero viven aquí.
+          rm -rf "$RUNNER_TEMP/firma-apple"
+          find "$HOME/Library/MobileDevice/Provisioning Profiles" -name "*.mobileprovision" -delete 2>/dev/null || true

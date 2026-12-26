@@ -75,12 +75,13 @@ binario y a veces pide responder el cuestionario de exportación.
 2. Instala XcodeGen y genera `TotalPlayer.xcodeproj`.
 3. El flujo corre en `macos-26` y elige Xcode 26. Apple rechaza una
    subida hecha con un SDK anterior.
-4. Archiva en Release con firma ad hoc (`CODE_SIGN_IDENTITY=-`) y sin
-   perfil. Así el binario lleva `LC_CODE_SIGNATURE` y no hace falta un
-   iPhone registrado.
-5. Exporta con `method` `app-store-connect` y `destination` `upload`.
-   Ahí Xcode re-firma con el certificado Apple Distribution y el perfil
-   App Store, y sube el binario. Esa firma no necesita dispositivos.
+4. Con la API de App Store Connect se crea un certificado Apple
+   Distribution y un perfil App Store. Ese perfil no pide ningún aparato.
+   El archivo se firma a mano con ese certificado y ese perfil.
+5. Exporta con firma manual, `method` `app-store-connect` y
+   `destination` `upload`. La clave `.p8`, el `.p12` y el llavero
+   temporal se borran al terminar. El certificado en Apple se deja,
+   porque TestFlight lo necesita mientras procesa el build.
 
 La compilación de cada empujón (`apple-build.yml`) sigue sin firmar
 (`CODE_SIGNING_ALLOWED=NO`). Este flujo es el único que firma.

@@ -1,0 +1,305 @@
+#!/usr/bin/env python3
+"""Prepara certificado Apple Distribution y perfil App Store para TestFlight.
+
+Solo biblioteca estándar, openssl y security. No imprime la clave, el JWT
+ni el contenido del perfil. El certificado recién creado no se borra al
+terminar: App Store Connect lo necesita mientras procesa el build.
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import os
+import plistlib
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+API = "https://api.appstoreconnect.apple.com/v1"
+WWDR = "https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer"
+
+
+def morir(mensaje: str) -> None:
+    print(mensaje, file=sys.stderr)
+    raise SystemExit(1)
+
+
+def correr(orden: list[str], entrada: bytes | None = None) -> bytes:
+    hecho = subprocess.run(orden, input=entrada, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if hecho.returncode != 0:
+        # El stderr de openssl puede citar rutas, no el contenido de la clave.
+        detalle = hecho.stderr.decode("utf-8", "replace").strip().splitlines()
+        morir(f"Falló {' '.join(orden[:3])}: {detalle[-1] if detalle else hecho.returncode}")
+    return hecho.stdout
+
+
+def b64url(datos: bytes) -> str:
+    return base64.urlsafe_b64encode(datos).rstrip(b"=").decode("ascii")
+
+
+def der_a_raw(firma: bytes) -> bytes:
+    """Pasa la firma ECDSA de DER a R||S de 64 bytes, que es lo que pide JWT."""
+    if len(firma) < 8 or firma[0] != 0x30:
+        morir("La firma de openssl no vino en DER")
+    indice = 2 if firma[1] < 0x80 else 3
+
+    def leer_entero(pos: int) -> tuple[bytes, int]:
+        if firma[pos] != 0x02:
+            morir("La firma DER no trae enteros")
+        largo = firma[pos + 1]
+        inicio = pos + 2
+        valor = firma[inicio : inicio + largo].lstrip(b"\x00")
+        return valor.rjust(32, b"\x00"), inicio + largo
+
+    r, indice = leer_entero(indice)
+    s, _ = leer_entero(indice)
+    if len(r) != 32 or len(s) != 32:
+        morir("La firma ES256 no mide 64 bytes")
+    return r + s
+
+
+def jwt() -> str:
+    clave = os.environ["KEY_PATH"]
+    cabecera = b64url(json.dumps({"alg": "ES256", "kid": os.environ["APP_STORE_CONNECT_KEY_ID"], "typ": "JWT"}, separators=(",", ":")).encode())
+    ahora = int(time.time())
+    carga = b64url(
+        json.dumps(
+            {"iss": os.environ["APP_STORE_CONNECT_ISSUER_ID"], "iat": ahora, "exp": ahora + 1100, "aud": "appstoreconnect-v1"},
+            separators=(",", ":"),
+        ).encode()
+    )
+    mensaje = f"{cabecera}.{carga}".encode()
+    der = correr(["openssl", "dgst", "-sha256", "-sign", clave], mensaje)
+    return f"{cabecera}.{carga}.{b64url(der_a_raw(der))}"
+
+
+def pedir(metodo: str, ruta: str, cuerpo: dict | None = None) -> dict:
+    datos = None if cuerpo is None else json.dumps(cuerpo).encode()
+    peticion = urllib.request.Request(
+        API + ruta,
+        data=datos,
+        method=metodo,
+        headers={
+            "Authorization": "Bearer " + jwt(),
+            "Content-Type": "application/json",
+        },
+    )
+    try:
+        with urllib.request.urlopen(peticion, timeout=60) as respuesta:
+            crudo = respuesta.read()
+    except urllib.error.HTTPError as error:
+        detalle = error.read().decode("utf-8", "replace")
+        # El cuerpo de error de Apple no incluye la clave ni el JWT.
+        morir(f"App Store Connect respondió {error.code} en {metodo} {ruta}: {detalle[:500]}")
+    if not crudo:
+        return {}
+    return json.loads(crudo)
+
+
+def listar(ruta: str) -> list[dict]:
+    salida: list[dict] = []
+    siguiente = ruta
+    while siguiente:
+        pagina = pedir("GET", siguiente)
+        salida.extend(pagina.get("data") or [])
+        enlace = (pagina.get("links") or {}).get("next")
+        if not enlace:
+            break
+        siguiente = enlace.split("/v1", 1)[1]
+    return salida
+
+
+def preparar_certificado(temporal: Path) -> str:
+    marcador = temporal / "certificado-ci.json"
+    if marcador.exists():
+        return json.loads(marcador.read_text())["id"]
+
+    certificados = listar("/certificates?filter[certificateType]=DISTRIBUTION&limit=200")
+    # El tope de Apple es 3. Si ya hay 2, se borra el más antiguo para que
+    # el nuevo quepa. El que creamos ahora no se borra al acabar el trabajo.
+    if len(certificados) >= 2:
+        certificados.sort(key=lambda c: (c.get("attributes") or {}).get("expirationDate") or "")
+        viejo = certificados[0]["id"]
+        print(f"Hay {len(certificados)} certificados de distribución. Se borra el más antiguo.")
+        pedir("DELETE", f"/certificates/{viejo}")
+
+    clave = temporal / "distribucion.key"
+    csr = temporal / "distribucion.csr"
+    correr(["openssl", "genrsa", "-out", str(clave), "2048"])
+    os.chmod(clave, 0o600)
+    correr(["openssl", "req", "-new", "-key", str(clave), "-out", str(csr), "-subj", "/CN=TotalPlayer CI/O=TotalPlayer"])
+    der = correr(["openssl", "req", "-in", str(csr), "-outform", "DER"])
+    creado = pedir(
+        "POST",
+        "/certificates",
+        {
+            "data": {
+                "type": "certificates",
+                "attributes": {
+                    "certificateType": "DISTRIBUTION",
+                    "csrContent": base64.b64encode(der).decode("ascii"),
+                },
+            }
+        },
+    )
+    cert_id = creado["data"]["id"]
+    contenido = creado["data"]["attributes"]["certificateContent"]
+    cer = temporal / "distribucion.cer"
+    cer.write_bytes(base64.b64decode(contenido))
+    marcador.write_text(json.dumps({"id": cert_id}))
+    print("Certificado de distribución creado.")
+    return cert_id
+
+
+def importar_identidad(temporal: Path) -> str:
+    keychain = temporal / "build.keychain-db"
+    clave_llavero = os.environ.get("KEYCHAIN_PASS") or base64.b64encode(os.urandom(18)).decode()
+    p12 = temporal / "distribucion.p12"
+    clave = temporal / "distribucion.key"
+    cer = temporal / "distribucion.cer"
+    wwdr = temporal / "AppleWWDRCAG3.cer"
+    if not wwdr.exists():
+        with urllib.request.urlopen(WWDR, timeout=60) as respuesta:
+            wwdr.write_bytes(respuesta.read())
+
+    orden_p12 = [
+        "openssl", "pkcs12", "-export",
+        "-inkey", str(clave),
+        "-in", str(cer),
+        "-out", str(p12),
+        "-passout", "pass:totalplayer-ci",
+    ]
+    hecho = subprocess.run(orden_p12, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if hecho.returncode != 0:
+        orden_p12.append("-legacy")
+        correr(orden_p12)
+    os.chmod(p12, 0o600)
+
+    if keychain.exists():
+        subprocess.run(["security", "delete-keychain", str(keychain)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    correr(["security", "create-keychain", "-p", clave_llavero, str(keychain)])
+    correr(["security", "unlock-keychain", "-p", clave_llavero, str(keychain)])
+    correr(["security", "set-keychain-settings", "-lut", "21600", str(keychain)])
+    correr(["security", "list-keychains", "-d", "user", "-s", str(keychain), "login.keychain-db"])
+    correr(["security", "default-keychain", "-s", str(keychain)])
+    correr(["security", "import", str(wwdr), "-k", str(keychain), "-T", "/usr/bin/codesign", "-T", "/usr/bin/security"])
+    correr([
+        "security", "import", str(p12),
+        "-k", str(keychain),
+        "-P", "totalplayer-ci",
+        "-T", "/usr/bin/codesign",
+        "-T", "/usr/bin/security",
+    ])
+    correr([
+        "security", "set-key-partition-list",
+        "-S", "apple-tool:,apple:,codesign:",
+        "-s", "-k", clave_llavero, str(keychain),
+    ])
+
+    identidades = correr(["security", "find-identity", "-v", "-p", "codesigning", str(keychain)]).decode()
+    sha1 = ""
+    for linea in identidades.splitlines():
+        partes = linea.strip().split()
+        if len(partes) >= 2 and len(partes[1]) == 40 and all(c in "0123456789ABCDEFabcdef" for c in partes[1]):
+            sha1 = partes[1].upper()
+            break
+    if not sha1:
+        morir("El llavero temporal no tiene una identidad de firma")
+    print(f"Identidad de firma: {sha1}")
+    # La contraseña del llavero hace falta para borrarlo luego; no se imprime.
+    (temporal / "keychain.pass").write_text(clave_llavero)
+    os.chmod(temporal / "keychain.pass", 0o600)
+    return sha1
+
+
+def preparar_perfil(plataforma: str, cert_id: str, temporal: Path) -> tuple[str, str, str]:
+    if plataforma == "tvos":
+        bundle = "app.totalplayer.tvos"
+        nombre = "TotalPlayer CI tvOS AppStore"
+        tipo = "TVOS_APP_STORE"
+    else:
+        bundle = "app.totalplayer.ios"
+        nombre = "TotalPlayer CI iOS AppStore"
+        tipo = "IOS_APP_STORE"
+
+    filtro = urllib.parse.quote(bundle, safe="")
+    bundles = listar(f"/bundleIds?filter[identifier]={filtro}&limit=10")
+    elegido = next((b for b in bundles if (b.get("attributes") or {}).get("identifier") == bundle), None)
+    if not elegido:
+        morir(f"No existe el Bundle ID {bundle} en App Store Connect")
+
+    for perfil in listar("/profiles?limit=200"):
+        if (perfil.get("attributes") or {}).get("name") == nombre:
+            print(f"Se borra el perfil anterior {nombre} para regenerarlo con el certificado actual.")
+            pedir("DELETE", f"/profiles/{perfil['id']}")
+
+    creado = pedir(
+        "POST",
+        "/profiles",
+        {
+            "data": {
+                "type": "profiles",
+                "attributes": {"name": nombre, "profileType": tipo},
+                "relationships": {
+                    "bundleId": {"data": {"type": "bundleIds", "id": elegido["id"]}},
+                    "certificates": {"data": [{"type": "certificates", "id": cert_id}]},
+                },
+            }
+        },
+    )
+    contenido = base64.b64decode(creado["data"]["attributes"]["profileContent"])
+    bruto = temporal / f"{plataforma}.mobileprovision"
+    bruto.write_bytes(contenido)
+    plist_xml = correr(["security", "cms", "-D", "-i", str(bruto)])
+    perfil = plistlib.loads(plist_xml)
+    uuid = perfil.get("UUID")
+    if not uuid:
+        morir("El perfil no trae UUID")
+    destino_dir = Path.home() / "Library/MobileDevice/Provisioning Profiles"
+    destino_dir.mkdir(parents=True, exist_ok=True)
+    (destino_dir / f"{uuid}.mobileprovision").write_bytes(contenido)
+    print(f"Perfil {nombre} instalado.")
+    return bundle, nombre, uuid
+
+
+def exportar_entorno(valores: dict[str, str]) -> None:
+    destino = os.environ.get("GITHUB_ENV")
+    if not destino:
+        return
+    with open(destino, "a", encoding="utf-8") as fichero:
+        for clave, valor in valores.items():
+            fichero.write(f"{clave}={valor}\n")
+
+
+def main() -> None:
+    if len(sys.argv) != 2 or sys.argv[1] not in ("ios", "tvos"):
+        morir("Uso: apple_signing.py ios|tvos")
+    for clave in ("KEY_PATH", "APP_STORE_CONNECT_KEY_ID", "APP_STORE_CONNECT_ISSUER_ID"):
+        if not os.environ.get(clave):
+            morir(f"Falta {clave}")
+    temporal = Path(os.environ.get("RUNNER_TEMP") or "/tmp") / "firma-apple"
+    temporal.mkdir(parents=True, exist_ok=True)
+    cert_id = preparar_certificado(temporal)
+    sha1 = importar_identidad(temporal)
+    bundle, nombre, uuid = preparar_perfil(sys.argv[1], cert_id, temporal)
+    valores = {
+        "SIGN_IDENTITY_SHA1": sha1,
+        "PROFILE_NAME": nombre,
+        "PROFILE_UUID": uuid,
+        "BUNDLE_ID": bundle,
+    }
+    exportar_entorno(valores)
+    # GITHUB_ENV no lo ve el paso que llama al script. Este fichero sí.
+    env_local = temporal / f"firma-{sys.argv[1]}.env"
+    env_local.write_text("".join(f"{k}={v}\n" for k, v in valores.items()))
+    os.chmod(env_local, 0o600)
+    print(f"Firma lista para {bundle}.")
+
+
+if __name__ == "__main__":
+    main()
