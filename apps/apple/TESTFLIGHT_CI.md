@@ -73,11 +73,13 @@ binario y a veces pide responder el cuestionario de exportación.
 
 1. Comprueba los cuatro secretos.
 2. Instala XcodeGen y genera `TotalPlayer.xcodeproj`.
-3. Archiva en Release sin firmar. El archivo no pide un perfil de
-   desarrollo: ese perfil exige un aparato registrado, y una cuenta nueva
-   puede no tener ninguno.
-4. Exporta con `method` `app-store-connect` y `destination` `upload`.
-   Ahí Xcode firma con el certificado Apple Distribution y el perfil
+3. El flujo corre en `macos-26` y elige Xcode 26. Apple rechaza una
+   subida hecha con un SDK anterior.
+4. Archiva en Release con firma ad hoc (`CODE_SIGN_IDENTITY=-`) y sin
+   perfil. Así el binario lleva `LC_CODE_SIGNATURE` y no hace falta un
+   iPhone registrado.
+5. Exporta con `method` `app-store-connect` y `destination` `upload`.
+   Ahí Xcode re-firma con el certificado Apple Distribution y el perfil
    App Store, y sube el binario. Esa firma no necesita dispositivos.
 
 La compilación de cada empujón (`apple-build.yml`) sigue sin firmar

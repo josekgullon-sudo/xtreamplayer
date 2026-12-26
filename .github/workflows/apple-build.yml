@@ -15,9 +15,23 @@ on:
 
 jobs:
   compilar:
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
+
+      - name: Elegir Xcode 26
+        run: |
+          set -euo pipefail
+          echo "Xcode instalados:"
+          ls -d /Applications/Xcode*.app
+          ELEGIDO=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)
+          if [ -z "$ELEGIDO" ]; then
+            ELEGIDO=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          fi
+          echo "Usando $ELEGIDO"
+          sudo xcode-select -s "$ELEGIDO/Contents/Developer"
+          xcodebuild -version
+          xcodebuild -showsdks
 
       - name: Instalar XcodeGen
         run: brew install xcodegen
@@ -49,7 +63,7 @@ jobs:
       - name: Pruebas del parser y del catálogo
         working-directory: apps/apple
         run: |
-          # El nombre del simulador cambia con cada imagen de macos-15.
+          # El nombre del simulador cambia con cada imagen de macOS.
           # Se coge el primer iPhone disponible en vez de clavar un modelo.
           UDID=$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ && /Shutdown|Booted/ { print $2; exit }')
           if [ -z "$UDID" ]; then

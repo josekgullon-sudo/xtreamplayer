@@ -33,9 +33,25 @@ on:
 
 jobs:
   testflight:
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
+
+      - name: Elegir Xcode 26
+        run: |
+          set -euo pipefail
+          echo "Xcode instalados:"
+          ls -d /Applications/Xcode*.app
+          # Apple exige el SDK de iOS 26 para aceptar una subida.
+          # Si hay varios Xcode 26, se coge el más nuevo.
+          ELEGIDO=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)
+          if [ -z "$ELEGIDO" ]; then
+            ELEGIDO=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          fi
+          echo "Usando $ELEGIDO"
+          sudo xcode-select -s "$ELEGIDO/Contents/Developer"
+          xcodebuild -version
+          xcodebuild -showsdks
 
       - name: Comprobar los secretos
         env:
@@ -141,11 +157,10 @@ jobs:
             local destino="$2"
             local archivo="$3"
             local salida="$4"
-            # Sin firmar: el archivo pedía un perfil de desarrollo, y ese
-            # perfil exige un iPhone registrado. Una cuenta nueva no tiene
-            # ninguno. La firma de distribución —certificado Apple
-            # Distribution y perfil App Store— la hace la exportación,
-            # que no necesita dispositivos.
+            # Firma ad hoc, sin perfil. Un perfil de desarrollo exige un
+            # iPhone registrado, y una cuenta nueva no tiene ninguno.
+            # Sin firma, el binario sale sin LC_CODE_SIGNATURE y la
+            # exportación no puede re-firmarlo para App Store.
             xcodebuild archive \
               -project TotalPlayer.xcodeproj \
               -scheme "$esquema" \
@@ -154,17 +169,35 @@ jobs:
               -configuration Release \
               DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
               CURRENT_PROJECT_VERSION="$BUILD_NUM" \
-              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_ALLOWED=YES \
               CODE_SIGNING_REQUIRED=NO \
-              CODE_SIGN_IDENTITY=""
-            xcodebuild -exportArchive \
+              CODE_SIGN_IDENTITY="-" \
+              PROVISIONING_PROFILE_SPECIFIER=""
+            if ! xcodebuild -exportArchive \
               -archivePath "$archivo" \
               -exportOptionsPlist "$EXPORT_PLIST" \
               -exportPath "$salida" \
               -allowProvisioningUpdates \
               -authenticationKeyPath "$KEY_PATH" \
               -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
-              -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
+              -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"; then
+              echo "La exportación falló. Firma del archivo y registro de distribución:"
+              APP_ARCHIVO=$(find "$archivo/Products" -name "*.app" -maxdepth 3 | head -1)
+              if [ -n "$APP_ARCHIVO" ]; then
+                codesign -dv --verbose=4 "$APP_ARCHIVO" || true
+              fi
+              find /var/folders -name "IDEDistribution.standard.log" -o -name "*.xcdistributionlogs" 2>/dev/null | head -20
+              find "$RUNNER_TEMP" "$archivo" -name "IDEDistribution*.log" 2>/dev/null | head -20
+              exit 1
+            fi
+            APP_EXPORT=$(find "$salida" -name "*.ipa" | head -1)
+            if [ -n "$APP_EXPORT" ]; then
+              echo "IPA generado: $APP_EXPORT"
+            fi
+            APP_FIRMADA=$(find "$archivo/Products" -name "*.app" -maxdepth 3 | head -1)
+            if [ -n "$APP_FIRMADA" ]; then
+              codesign -dv --verbose=4 "$APP_FIRMADA" || true
+            fi
           }
 
           if [ "$PLATFORM" = "ios" ] || [ "$PLATFORM" = "both" ]; then
