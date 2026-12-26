@@ -73,8 +73,8 @@ binario y a veces pide responder el cuestionario de exportación.
 
 1. Comprueba los cuatro secretos.
 2. Instala XcodeGen y genera `TotalPlayer.xcodeproj`.
-3. El flujo corre en `macos-26` y elige Xcode 26. Apple rechaza una
-   subida hecha con un SDK anterior.
+3. El flujo corre en `macos-15` y elige el Xcode 26 más reciente de esa
+   imagen. Apple rechaza una subida hecha con un SDK anterior.
 4. Con la API de App Store Connect se crea un certificado Apple
    Distribution y un perfil App Store. Ese perfil no pide ningún aparato.
    El archivo se firma a mano con ese certificado y ese perfil.
