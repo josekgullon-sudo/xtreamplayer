@@ -3,3 +3,12 @@ export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://totalplayer
 export const SITE_DESCRIPTION =
   "Reproductor multimedia multiplataforma para tele, móvil y navegador. Entra con el acceso de tu proveedor o abre tu propia lista. No incluye contenido.";
 export const ADSENSE_CLIENT = process.env.NEXT_PUBLIC_ADSENSE_CLIENT || "";
+/*
+ * La medida de Analytics. Por defecto la de producción: un despliegue sin
+ * `.env` tiene que medir igual, y Railway no siempre trae la variable.
+ * Una cadena vacía la apaga, por si algún día hay que servir la web sin
+ * etiqueta. El `??` no trata el vacío como ausencia: si alguien pone la
+ * variable a "", no vuelve a colarse el identificador por defecto.
+ */
+export const GA_MEASUREMENT_ID =
+  process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? "G-LY50031LCE";

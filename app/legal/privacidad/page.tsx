@@ -33,16 +33,17 @@ export default function PrivacyPage() {
 
         <h2>3. Cookies</h2>
         <p>
-          Usamos una cookie técnica de sesión (imprescindible para mantenerte conectado). Si activamos publicidad de
-          Google AdSense, Google puede instalar cookies propias conforme a sus políticas; te lo indicaremos mediante
-          el aviso de consentimiento correspondiente.
+          Usamos una cookie técnica de sesión (imprescindible para mantenerte conectado). Google Analytics 4 mide
+          las visitas de la web pública con cookies propias de Google, conforme a su política. Si activamos
+          publicidad de Google AdSense, Google puede instalar también cookies de publicidad; te lo indicaremos
+          mediante el aviso de consentimiento correspondiente.
         </p>
 
         <h2>4. Terceros</h2>
         <p>
           No vendemos tus datos. Los únicos terceros implicados son: tu proveedor IPTV (al que se conecta el
-          reproductor por orden tuya) y, en su caso, los servicios de publicidad y analítica que se anuncien en esta
-          política.
+          reproductor por orden tuya), Google Analytics 4 para medir las visitas y, en su caso, la publicidad que
+          se anuncie en esta política.
         </p>
 
         <h2>5. Tus derechos</h2>

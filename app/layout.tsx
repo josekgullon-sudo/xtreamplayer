@@ -3,7 +3,7 @@ import Script from "next/script";
 import "./globals.css";
 import TvModeProvider from "@/components/TvModeProvider";
 import TvHint from "@/components/TvHint";
-import { SITE_NAME, SITE_URL, SITE_DESCRIPTION, ADSENSE_CLIENT } from "@/lib/site";
+import { SITE_NAME, SITE_URL, SITE_DESCRIPTION, ADSENSE_CLIENT, GA_MEASUREMENT_ID } from "@/lib/site";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -60,6 +60,13 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+/*
+ * El identificador acaba dentro de un <script>. Si alguien pone en el
+ * entorno algo que no sea G- y letras o números, no se pinta: un valor
+ * con comillas cerraría la cadena y ejecutaría lo que viniera detrás.
+ */
+const GA_ID = /^G-[A-Z0-9]+$/.test(GA_MEASUREMENT_ID) ? GA_MEASUREMENT_ID : "";
+
 const JSON_LD = {
   "@context": "https://schema.org",
   "@type": "WebApplication",
@@ -94,6 +101,20 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             crossOrigin="anonymous"
             strategy="afterInteractive"
           />
+        ) : null}
+        {GA_ID ? (
+          <>
+            {/* afterInteractive: la página se pinta primero y la medida
+                llega después. Cargarla antes retrasaba el primer golpe de
+                vista por un script que el visitante no necesita para ver. */}
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
+              strategy="afterInteractive"
+            />
+            <Script id="ga4" strategy="afterInteractive">
+              {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_ID}');`}
+            </Script>
+          </>
         ) : null}
         <TvModeProvider>
           {children}

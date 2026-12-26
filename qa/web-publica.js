@@ -183,6 +183,16 @@ const check = (n, ok, d = "") => { results.push(ok); console.log(`${ok ? "✅" :
     (await p.locator(".faq-item:has-text('canales')").innerText()).includes("No"),
     "");
 
+  /* La etiqueta tiene que salir en el HTML aunque nadie haya puesto la
+     variable de entorno: si solo viviera en el código y no en la página,
+     producción se quedaría sin medir y nadie se enteraría. */
+  for (const ruta of ["/", "/player", "/acceso"]) {
+    const html = await (await fetch(BASE + ruta)).text();
+    check(`La etiqueta de Analytics está en ${ruta}`,
+      html.includes("G-LY50031LCE") && html.includes("googletagmanager.com/gtag/js"),
+      html.includes("G-LY50031LCE") ? "identificador presente" : "el HTML no trae G-LY50031LCE");
+  }
+
   // --- Que se llegue desde el menú ---
   await p.goto(BASE + "/", { waitUntil: "networkidle" });
 
