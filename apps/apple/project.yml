@@ -56,6 +56,11 @@ targets:
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
         NSLocalNetworkUsageDescription: TOTALplayer usa la red local solo si tu propia lista está en ella.
+        # HTTPS del sistema y el Llavero no son cifrado propio. La app no
+        # implementa AES ni ningún algoritmo fuera de los de Apple.
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
   TotalPlayerTV:
     type: application
     platform: tvOS
@@ -84,6 +89,9 @@ targets:
         UILaunchScreen: {}
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
   TotalPlayerTests:
     type: bundle.unit-test
     platform: iOS

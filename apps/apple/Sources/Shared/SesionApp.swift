@@ -15,8 +15,10 @@ final class SesionApp: ObservableObject {
     @Published var vistos: [Visto] = []
     @Published var favoritos: Set<String> = []
     @Published var cargando = false
+    @Published var etapaCarga = ""
     @Published var aviso = ""
     @Published var reproduciendo: PedidoReproduccion?
+    @Published var episodiosM3U: [String: [Episodio]] = [:]
 
     private let claveFavoritos = "favoritos.v1"
     private let claveOrigen = "origen.v1"
@@ -25,6 +27,9 @@ final class SesionApp: ObservableObject {
         favoritos = Set(UserDefaults.standard.stringArray(forKey: claveFavoritos) ?? [])
         if let crudo = UserDefaults.standard.string(forKey: claveOrigen) {
             origen = OrigenLista(rawValue: crudo)
+        }
+        if VistaPrevia.activa {
+            VistaPrevia.sembrar(en: self)
         }
     }
 
@@ -40,7 +45,8 @@ final class SesionApp: ObservableObject {
     func entrarProveedor(usuario: String, clave: String) async {
         cargando = true
         aviso = ""
-        defer { cargando = false }
+        etapaCarga = "Entrando…"
+        defer { cargando = false; etapaCarga = "" }
         do {
             #if os(tvOS)
             let plataforma = "tvos"
@@ -75,7 +81,15 @@ final class SesionApp: ObservableObject {
     }
 
     func entrarM3U(_ url: String) async {
-        let creds = CredencialesPropias(servidor: "", usuario: "", clave: "", urlM3U: url)
+        let limpia = url.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Un get.php con usuario y contraseña es Xtream. La web ya lo
+        // convierte; si aquí se trata como M3U, cine y series no aparecen
+        // en sus pestañas aunque la lista las traiga.
+        if EnlaceLista.pareceGetPhp(limpia), let creds = EnlaceLista.credencialesXtream(desde: limpia) {
+            await entrarListaPropia(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave)
+            return
+        }
+        let creds = CredencialesPropias(servidor: "", usuario: "", clave: "", urlM3U: limpia)
         guardarCredenciales(creds)
         origen = .m3uPropio
         UserDefaults.standard.set(OrigenLista.m3uPropio.rawValue, forKey: claveOrigen)
@@ -83,6 +97,7 @@ final class SesionApp: ObservableObject {
     }
 
     func reanudarSiHaySesion() async {
+        if VistaPrevia.activa { return }
         guard let origen else { return }
         if origen == .gestionada {
             do {
@@ -93,6 +108,16 @@ final class SesionApp: ObservableObject {
                 aviso = error.localizedDescription
             }
         } else {
+            // Una lista ya guardada como M3U puede ser un get.php. Se
+            // reabre como Xtream sin pedir que el usuario la vuelva a pegar.
+            if origen == .m3uPropio,
+               let guardada = leerCredenciales(),
+               EnlaceLista.pareceGetPhp(guardada.urlM3U),
+               let creds = EnlaceLista.credencialesXtream(desde: guardada.urlM3U)
+            {
+                await entrarListaPropia(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave)
+                return
+            }
             await cargarCatalogo(tipoGestionado: origen == .m3uPropio ? "m3u" : "xtream")
         }
     }
@@ -105,6 +130,10 @@ final class SesionApp: ObservableObject {
         canales = []
         peliculas = []
         series = []
+        categoriasDirecto = []
+        categoriasCine = []
+        categoriasSeries = []
+        episodiosM3U = [:]
         vistos = []
         UserDefaults.standard.removeObject(forKey: claveOrigen)
     }
@@ -115,9 +144,11 @@ final class SesionApp: ObservableObject {
     }
 
     func cargarCatalogo(tipoGestionado: String) async {
+        if VistaPrevia.activa { return }
         cargando = true
         aviso = ""
-        defer { cargando = false }
+        etapaCarga = "Descargando la lista…"
+        defer { cargando = false; etapaCarga = "" }
         do {
             if origen == .m3uPropio || (origen == .gestionada && tipoGestionado == "m3u") {
                 let texto: String
@@ -126,11 +157,13 @@ final class SesionApp: ObservableObject {
                 } else {
                     texto = try await descargarM3U()
                 }
-                canales = AnalizadorM3U.analizar(texto)
-                categoriasDirecto = AnalizadorM3U.categorias(de: canales)
-                peliculas = []
-                series = []
+                etapaCarga = "Clasificando canales, cine y series…"
+                let entradas = await Task.detached(priority: .userInitiated) {
+                    AnalizadorM3U.analizar(texto)
+                }.value
+                aplicar(ClasificadorM3U.clasificar(entradas))
             } else if origen == .gestionada {
+                etapaCarga = "Cargando directo, cine y series…"
                 async let cats = ClienteCasa.compartido.catalogoXtream(accion: "get_live_categories")
                 async let vivos = ClienteCasa.compartido.catalogoXtream(accion: "get_live_streams")
                 async let catsCine = ClienteCasa.compartido.catalogoXtream(accion: "get_vod_categories")
@@ -143,24 +176,40 @@ final class SesionApp: ObservableObject {
                 peliculas = LecturaCatalogo.titulos(try await cine, clase: .pelicula)
                 categoriasSeries = LecturaCatalogo.categorias(try await catsSerie)
                 series = LecturaCatalogo.titulos(try await listaSeries, clase: .serie)
+                episodiosM3U = [:]
                 vistos = (try? await ClienteCasa.compartido.leerVistos()) ?? []
             } else if let creds = leerCredenciales() {
-                let cats = try await ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: "get_live_categories")
-                let vivos = try await ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: "get_live_streams")
-                let catsCine = try await ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: "get_vod_categories")
-                let cine = try await ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: "get_vod_streams")
-                let catsSerie = try await ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: "get_series_categories")
-                let listaSeries = try await ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: "get_series")
-                categoriasDirecto = LecturaCatalogo.categorias(cats)
-                canales = LecturaCatalogo.canales(vivos)
-                categoriasCine = LecturaCatalogo.categorias(catsCine)
-                peliculas = LecturaCatalogo.titulos(cine, clase: .pelicula)
-                categoriasSeries = LecturaCatalogo.categorias(catsSerie)
-                series = LecturaCatalogo.titulos(listaSeries, clase: .serie)
+                etapaCarga = "Cargando directo, cine y series…"
+                async let cats = ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: "get_live_categories")
+                async let vivos = ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: "get_live_streams")
+                async let catsCine = ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: "get_vod_categories")
+                async let cine = ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: "get_vod_streams")
+                async let catsSerie = ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: "get_series_categories")
+                async let listaSeries = ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: "get_series")
+                categoriasDirecto = LecturaCatalogo.categorias(try await cats)
+                canales = LecturaCatalogo.canales(try await vivos)
+                categoriasCine = LecturaCatalogo.categorias(try await catsCine)
+                peliculas = LecturaCatalogo.titulos(try await cine, clase: .pelicula)
+                categoriasSeries = LecturaCatalogo.categorias(try await catsSerie)
+                series = LecturaCatalogo.titulos(try await listaSeries, clase: .serie)
+                episodiosM3U = [:]
+            }
+            if canales.isEmpty && peliculas.isEmpty && series.isEmpty && aviso.isEmpty {
+                aviso = "La lista se ha abierto, pero no trae canales, películas ni series."
             }
         } catch {
             aviso = error.localizedDescription
         }
+    }
+
+    func aplicar(_ catalogo: ClasificadorM3U.Catalogo) {
+        canales = catalogo.canales
+        peliculas = catalogo.peliculas
+        series = catalogo.series
+        categoriasDirecto = catalogo.categoriasDirecto
+        categoriasCine = catalogo.categoriasCine
+        categoriasSeries = catalogo.categoriasSeries
+        episodiosM3U = catalogo.episodiosPorSerie
     }
 
     func guia(de canal: Canal) async -> [ProgramaGuia] {
@@ -180,6 +229,7 @@ final class SesionApp: ObservableObject {
     }
 
     func episodios(de serie: Titulo) async -> [Episodio] {
+        if let locales = episodiosM3U[serie.id], !locales.isEmpty { return locales }
         do {
             let json: Any
             if origen == .gestionada {
@@ -210,14 +260,14 @@ final class SesionApp: ObservableObject {
     }
 
     func abrir(titulo: Titulo) async {
-        let claseAPI = titulo.clase == .serie ? "series" : "movie"
+        if titulo.clase == .serie { return }
         await abrirPedido(
             titulo: titulo.nombre,
-            claseAPI: claseAPI,
+            claseAPI: "movie",
             claseLocal: titulo.clase,
             id: titulo.id,
             ext: titulo.extensionContenedor,
-            urlPropia: "",
+            urlPropia: titulo.urlPropia,
             llave: "\(titulo.clase.rawValue):\(titulo.id)",
             cartel: titulo.cartel
         )
@@ -230,9 +280,9 @@ final class SesionApp: ObservableObject {
             claseLocal: .episodio,
             id: episodio.id,
             ext: episodio.extensionContenedor,
-            urlPropia: "",
+            urlPropia: episodio.urlPropia,
             llave: "episodio:\(episodio.id)",
-            cartel: serie.cartel,
+            cartel: episodio.cartel.isEmpty ? serie.cartel : episodio.cartel,
             serieId: serie.id,
             temporada: episodio.temporada,
             numero: episodio.numero
@@ -252,6 +302,21 @@ final class SesionApp: ObservableObject {
         temporada: Int = 0,
         numero: Int = 0
     ) async {
+        if VistaPrevia.activa {
+            reproduciendo = PedidoReproduccion(
+                titulo: titulo,
+                url: URL(string: "https://example.invalid/vista-previa")!,
+                galleta: nil,
+                visto: Visto(
+                    llave: llave, titulo: titulo, cartel: cartel,
+                    clase: claseLocal == .directo ? "live" : "vod",
+                    idStream: id, extensionContenedor: ext, serieId: serieId,
+                    temporada: temporada, episodio: numero, segundo: 0, duracion: 0
+                ),
+                esDirecto: claseLocal == .directo
+            )
+            return
+        }
         do {
             let url = try await resolverURL(claseAPI: claseAPI, id: id, ext: ext, urlPropia: urlPropia)
             let galleta = origen == .gestionada ? await ClienteCasa.compartido.galletaParaVideo() : nil
@@ -271,7 +336,8 @@ final class SesionApp: ObservableObject {
                     episodio: numero,
                     segundo: 0,
                     duracion: 0
-                )
+                ),
+                esDirecto: claseLocal == .directo
             )
         } catch {
             aviso = error.localizedDescription
@@ -279,7 +345,9 @@ final class SesionApp: ObservableObject {
     }
 
     private func resolverURL(claseAPI: String, id: String, ext: String, urlPropia: String) async throws -> URL {
-        if !urlPropia.isEmpty, let url = URL(string: urlPropia) { return url }
+        if !urlPropia.isEmpty {
+            return try urlReproducible(urlPropia)
+        }
         if origen == .gestionada {
             return try await ClienteCasa.compartido.enlaceParaVer(clase: claseAPI, id: id, ext: ext)
         }
@@ -297,14 +365,33 @@ final class SesionApp: ObservableObject {
         return url
     }
 
+    /// AVPlayer no abre MPEG-TS suelto. Los paneles Xtream sirven el mismo
+    /// directo en `.m3u8`; si la lista trae `.ts`, se pide esa variante.
+    private func urlReproducible(_ crudo: String) throws -> URL {
+        var texto = crudo.trimmingCharacters(in: .whitespacesAndNewlines)
+        if texto.lowercased().hasSuffix(".ts") {
+            texto = String(texto.dropLast(3)) + ".m3u8"
+        }
+        guard let url = URL(string: texto) else { throw FalloApp.mensaje("El enlace de vídeo no es válido") }
+        return url
+    }
+
     private func descargarM3U() async throws -> String {
         guard let creds = leerCredenciales(), let url = URL(string: creds.urlM3U) else {
             throw FalloApp.mensaje("Falta el enlace de la lista")
         }
-        let (datos, respuesta) = try await URLSession.shared.data(from: url)
+        var peticion = URLRequest(url: url)
+        peticion.timeoutInterval = 120
+        // Muchos paneles IPTV solo contestan si el cliente se presenta como VLC
+        peticion.setValue("VLC/3.0.20 LibVLC/3.0.20", forHTTPHeaderField: "User-Agent")
+        peticion.setValue("audio/x-mpegurl, application/vnd.apple.mpegurl, */*", forHTTPHeaderField: "Accept")
+        let (datos, respuesta) = try await URLSession.shared.data(for: peticion)
         let codigo = (respuesta as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(codigo) else { throw FalloApp.mensaje("La lista respondió \(codigo)") }
-        return String(data: datos, encoding: .utf8) ?? ""
+        if let texto = String(data: datos, encoding: .utf8), !texto.isEmpty { return texto }
+        if let texto = String(data: datos, encoding: .isoLatin1), !texto.isEmpty { return texto }
+        if let texto = String(data: datos, encoding: .windowsCP1252), !texto.isEmpty { return texto }
+        throw FalloApp.mensaje("La lista no se ha podido leer")
     }
 
     private func guardarCredenciales(_ creds: CredencialesPropias) {
@@ -325,4 +412,5 @@ struct PedidoReproduccion: Identifiable {
     var url: URL
     var galleta: String?
     var visto: Visto
+    var esDirecto: Bool = false
 }

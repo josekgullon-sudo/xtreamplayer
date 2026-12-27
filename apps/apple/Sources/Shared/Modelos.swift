@@ -21,6 +21,7 @@ enum ClaseMedio: String, Codable, Sendable {
 struct Categoria: Identifiable, Hashable, Sendable {
     var id: String
     var nombre: String
+    var cuantos: Int = 0
 }
 
 struct Canal: Identifiable, Hashable, Sendable {
@@ -40,6 +41,10 @@ struct Titulo: Identifiable, Hashable, Sendable {
     var categoriaId: String
     var extensionContenedor: String
     var clase: ClaseMedio
+    var sinopsis: String = ""
+    var anio: String = ""
+    var nota: String = ""
+    var urlPropia: String = ""
 }
 
 struct Episodio: Identifiable, Hashable, Sendable {
@@ -48,6 +53,8 @@ struct Episodio: Identifiable, Hashable, Sendable {
     var temporada: Int
     var numero: Int
     var extensionContenedor: String
+    var urlPropia: String = ""
+    var cartel: String = ""
 }
 
 struct ProgramaGuia: Identifiable, Hashable, Sendable {
@@ -78,11 +85,45 @@ struct CredencialesPropias: Codable, Sendable {
     var urlM3U: String
 }
 
+struct EntradaM3U: Hashable, Sendable {
+    var nombre: String
+    var logo: String
+    var grupo: String
+    var epg: String
+    var url: String
+}
+
 enum FalloApp: LocalizedError, Sendable {
     case mensaje(String)
     var errorDescription: String? {
         switch self {
         case .mensaje(let texto): return texto
         }
+    }
+}
+
+/// Un get.php con usuario y contraseña es un panel Xtream. Tratarlo como
+/// M3U deja el cine y las series fuera, que es lo que le pasó a la primera
+/// TestFlight: la web extrae las credenciales y pide la API.
+enum EnlaceLista {
+    static func credencialesXtream(desde url: String) -> CredencialesPropias? {
+        let limpia = url.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let partes = URLComponents(string: limpia) else { return nil }
+        let usuario = partes.queryItems?.first(where: { $0.name.lowercased() == "username" })?.value ?? ""
+        let clave = partes.queryItems?.first(where: { $0.name.lowercased() == "password" })?.value ?? ""
+        guard !usuario.isEmpty, !clave.isEmpty else { return nil }
+        let esquema = partes.scheme ?? "http"
+        guard let host = partes.host, !host.isEmpty else { return nil }
+        let puerto = partes.port.map { ":\($0)" } ?? ""
+        return CredencialesPropias(
+            servidor: "\(esquema)://\(host)\(puerto)",
+            usuario: usuario,
+            clave: clave,
+            urlM3U: limpia
+        )
+    }
+
+    static func pareceGetPhp(_ url: String) -> Bool {
+        url.lowercased().contains("get.php")
     }
 }

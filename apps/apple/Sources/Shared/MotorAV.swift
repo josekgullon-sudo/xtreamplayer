@@ -36,6 +36,9 @@ final class MotorAV: ObservableObject, MotorReproductor {
             // reenvía la galleta del almacén compartido, así que se pone aquí.
             cabeceras["Cookie"] = galleta
         }
+        // El mismo User-Agent que la descarga de la lista: hay paneles que
+        // cortan el vídeo si el cliente no se presenta como un reproductor.
+        cabeceras["User-Agent"] = "VLC/3.0.20 LibVLC/3.0.20"
         // La constante de AVFoundation no está en el SDK de Xcode 16.4;
         // la clave que entiende AVURLAsset es esta cadena.
         let asset = AVURLAsset(

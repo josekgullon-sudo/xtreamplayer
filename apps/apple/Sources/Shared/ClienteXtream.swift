@@ -22,6 +22,7 @@ enum ClienteXtream {
         componentes?.queryItems = items
         guard let url = componentes?.url else { throw FalloApp.mensaje("Servidor inválido") }
         var peticion = URLRequest(url: url)
+        peticion.timeoutInterval = 90
         // Muchos paneles IPTV solo contestan si el cliente se presenta como VLC
         peticion.setValue("VLC/3.0.20 LibVLC/3.0.20", forHTTPHeaderField: "User-Agent")
         let (datos, respuesta) = try await URLSession.shared.data(for: peticion)
@@ -91,7 +92,10 @@ enum LecturaCatalogo {
                 cartel: texto(fila["stream_icon"]).isEmpty ? texto(fila["cover"]) : texto(fila["stream_icon"]),
                 categoriaId: texto(fila["category_id"]),
                 extensionContenedor: texto(fila["container_extension"]),
-                clase: clase
+                clase: clase,
+                sinopsis: texto(fila["plot"]),
+                anio: texto(fila["year"]).isEmpty ? String(texto(fila["releasedate"]).prefix(4)) : texto(fila["year"]),
+                nota: texto(fila["rating"])
             )
         }
     }

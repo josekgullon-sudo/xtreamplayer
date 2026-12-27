@@ -14,7 +14,8 @@ actor ClienteCasa {
         config.httpCookieStorage = HTTPCookieStorage.shared
         config.httpShouldSetCookies = true
         config.httpCookieAcceptPolicy = .always
-        config.timeoutIntervalForRequest = 25
+        config.timeoutIntervalForRequest = 90
+        config.timeoutIntervalForResource = 180
         sesion = URLSession(configuration: config)
     }
 

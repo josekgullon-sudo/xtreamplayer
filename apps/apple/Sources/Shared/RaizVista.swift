@@ -11,7 +11,7 @@ struct RaizVista: View {
                 OnboardingVista()
             }
         }
-        .background(Color("Fondo").ignoresSafeArea())
+        .fondoApp()
         .task { await sesion.reanudarSiHaySesion() }
         #if os(iOS)
         .fullScreenCover(item: $sesion.reproduciendo) { pedido in
@@ -31,10 +31,16 @@ struct RaizVista: View {
 
 struct PrincipalVista: View {
     @EnvironmentObject private var sesion: SesionApp
+    #if os(iOS)
+    @State private var pestana: PestanaApp = .inicio
+    @State private var ajustes = false
+    #endif
 
     var body: some View {
         #if os(tvOS)
         TabView {
+            NavigationStack { InicioVista(abrirAjustes: {}) }
+                .tabItem { Label(String(localized: "pestana.inicio"), systemImage: "house") }
             NavigationStack { CatalogoVista(modo: .directo) }
                 .tabItem { Label(String(localized: "pestana.directo"), systemImage: "tv") }
             NavigationStack { CatalogoVista(modo: .cine) }
@@ -47,17 +53,38 @@ struct PrincipalVista: View {
                 .tabItem { Label(String(localized: "pestana.ajustes"), systemImage: "gearshape") }
         }
         #else
-        TabView {
-            NavigationStack { InicioVista() }
-                .tabItem { Label(String(localized: "pestana.inicio"), systemImage: "house") }
-            NavigationStack { CatalogoVista(modo: .directo) }
-                .tabItem { Label(String(localized: "pestana.directo"), systemImage: "tv") }
-            NavigationStack { CatalogoVista(modo: .cine) }
-                .tabItem { Label(String(localized: "pestana.cine"), systemImage: "film") }
-            NavigationStack { CatalogoVista(modo: .series) }
-                .tabItem { Label(String(localized: "pestana.series"), systemImage: "play.rectangle.on.rectangle") }
-            NavigationStack { BusquedaVista() }
-                .tabItem { Label(String(localized: "pestana.buscar"), systemImage: "magnifyingglass") }
+        ZStack(alignment: .bottom) {
+            Group {
+                switch pestana {
+                case .inicio:
+                    NavigationStack { InicioVista(abrirAjustes: { ajustes = true }) }
+                case .directo:
+                    NavigationStack { CatalogoVista(modo: .directo) }
+                case .cine:
+                    NavigationStack { CatalogoVista(modo: .cine) }
+                case .series:
+                    NavigationStack { CatalogoVista(modo: .series) }
+                case .buscar:
+                    NavigationStack { BusquedaVista() }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            CapsulaPestanas(pestana: $pestana)
+        }
+        .sheet(isPresented: $ajustes) {
+            NavigationStack { AjustesVista() }
+                .environmentObject(sesion)
+        }
+        .onAppear {
+            switch VistaPrevia.pantalla {
+            case "directo": pestana = .directo
+            case "cine", "fichaPeli": pestana = .cine
+            case "series", "fichaSerie": pestana = .series
+            case "buscar": pestana = .buscar
+            case "ajustes": ajustes = true
+            default: pestana = .inicio
+            }
         }
         #endif
     }

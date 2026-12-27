@@ -47,4 +47,12 @@ final class CatalogoTests: XCTestCase {
         let directo = ClienteXtream.urlDirecto(servidor: "lista.ejemplo.test:8080", usuario: "ana", clave: "secreto", id: "15")
         XCTAssertEqual(directo?.absoluteString, "http://lista.ejemplo.test:8080/live/ana/secreto/15.m3u8")
     }
+
+    func testGetPhpSeReconoceComoXtream() {
+        let creds = EnlaceLista.credencialesXtream(desde: "http://lista.ejemplo.test:8080/get.php?username=ana&password=secreto&type=m3u_plus")
+        XCTAssertEqual(creds?.servidor, "http://lista.ejemplo.test:8080")
+        XCTAssertEqual(creds?.usuario, "ana")
+        XCTAssertEqual(creds?.clave, "secreto")
+        XCTAssertTrue(EnlaceLista.pareceGetPhp("http://lista.ejemplo.test/get.php?username=a&password=b"))
+    }
 }
