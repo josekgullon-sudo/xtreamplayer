@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct FondoApp: ViewModifier {
     func body(content: Content) -> some View {
@@ -141,17 +142,29 @@ struct ArteRemoto: View {
     var body: some View {
         ZStack {
             ReservaArte(titulo: titulo, simbolo: simbolo, muestraLeyenda: muestraLeyenda)
-            if let destino = URL(string: url), !url.isEmpty {
+            if let local = ImagenLocal.cargar(url) {
+                imagenLlena(Image(uiImage: local))
+            } else if let destino = URL(string: url), !url.isEmpty {
                 AsyncImage(url: destino) { fase in
                     switch fase {
                     case .success(let imagen):
-                        imagen.resizable().aspectRatio(contentMode: relleno ? .fill : .fit)
+                        imagenLlena(imagen)
                     default:
                         Color.clear
                     }
                 }
             }
         }
+    }
+
+    /// Sin este marco, un PNG de 960 puntos ensancha la ficha y el título
+    /// queda centrado fuera de pantalla: en la revisión se leía «de hierro».
+    private func imagenLlena(_ imagen: Image) -> some View {
+        imagen
+            .resizable()
+            .aspectRatio(contentMode: relleno ? .fill : .fit)
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+            .clipped()
     }
 }
 
@@ -205,7 +218,12 @@ struct LogoCanal: View {
         ZStack {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .fill(Tema.elevado2)
-            if let destino = URL(string: url), !url.isEmpty {
+            if let local = ImagenLocal.cargar(url) {
+                Image(uiImage: local)
+                    .resizable()
+                    .scaledToFit()
+                    .padding(12)
+            } else if let destino = URL(string: url), !url.isEmpty {
                 AsyncImage(url: destino) { fase in
                     switch fase {
                     case .success(let imagen):
@@ -214,24 +232,33 @@ struct LogoCanal: View {
                             .scaledToFit()
                             .padding(12)
                     case .failure:
-                        nombreSuelto
+                        reserva
                     default:
                         ProgressView().tint(Tema.textoDim)
                     }
                 }
             } else {
-                nombreSuelto
+                reserva
             }
         }
     }
 
-    private var nombreSuelto: some View {
-        Text(nombre)
-            .font(.caption.weight(.semibold))
+    /// El nombre ya va debajo de la tarjeta. Si se pinta también aquí,
+    /// Directo y Buscar lo leen dos veces cuando el canal no trae logo.
+    private var reserva: some View {
+        Image(systemName: "tv")
+            .font(.title2)
             .foregroundStyle(Tema.textoDim)
-            .multilineTextAlignment(.center)
-            .lineLimit(3)
-            .padding(8)
+            .accessibilityLabel(nombre)
+    }
+}
+
+/// PNG del bundle de la vista previa. `AsyncImage` a veces no abre un
+/// `file://` a tiempo y la portada se queda sin las filas de escaparate.
+enum ImagenLocal {
+    static func cargar(_ url: String) -> UIImage? {
+        guard url.hasPrefix("file:"), let destino = URL(string: url) else { return nil }
+        return UIImage(contentsOfFile: destino.path)
     }
 }
 
@@ -283,7 +310,12 @@ struct TarjetaTitulo: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             ZStack(alignment: .topLeading) {
-                ArteRemoto(url: titulo.cartel, titulo: titulo.nombre, simbolo: titulo.clase == .serie ? "play.rectangle.on.rectangle" : "film")
+                ArteRemoto(
+                    url: titulo.cartel,
+                    titulo: titulo.nombre,
+                    simbolo: titulo.clase == .serie ? "play.rectangle.on.rectangle" : "film",
+                    muestraLeyenda: false
+                )
                     .frame(height: alto)
                     .frame(maxWidth: .infinity)
                     .clipped()

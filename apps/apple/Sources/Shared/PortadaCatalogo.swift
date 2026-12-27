@@ -26,9 +26,12 @@ enum PortadaCatalogo {
         guard !titulos.isEmpty else { return [] }
         var filas: [Fila] = []
 
+        // El filtro de año va después de quedarse con quien tiene carátula.
+        // Si no, ocho estrenos sin imagen tapan la fila aunque el resto del
+        // catálogo sí se pueda enseñar: eso se vio al revisar un panel real
+        // cuyas altas nuevas llegaban sin `stream_icon`.
         let valoradas = sinRepetir(
-            soloDeAhora(titulos, hoy: hoy)
-                .filter { tieneArte($0) && numero($0.nota) > 0 }
+            soloDeAhora(titulos.filter { tieneArte($0) && numero($0.nota) > 0 }, hoy: hoy)
                 .sorted { numero($0.nota) == numero($1.nota) ? $0.alta > $1.alta : numero($0.nota) > numero($1.nota) }
         ).prefix(candidatosPorFila)
         if valoradas.count >= 4 {
@@ -127,7 +130,8 @@ enum PortadaCatalogo {
     }
 
     private static func tieneArte(_ titulo: Titulo) -> Bool {
-        !titulo.cartel.isEmpty || !titulo.fondo.isEmpty
+        !titulo.cartel.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || !titulo.fondo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private static func soloDeAhora(_ titulos: [Titulo], hoy: Int) -> [Titulo] {

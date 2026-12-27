@@ -153,7 +153,12 @@ enum LecturaCatalogo {
             return Titulo(
                 id: id,
                 nombre: texto(fila["name"]),
-                cartel: primero(texto(fila["stream_icon"]), texto(fila["cover"])),
+                cartel: primero(
+                    texto(fila["stream_icon"]),
+                    texto(fila["cover"]),
+                    texto(fila["cover_big"]),
+                    texto(fila["movie_image"])
+                ),
                 categoriaId: texto(fila["category_id"]),
                 extensionContenedor: texto(fila["container_extension"]),
                 clase: clase,

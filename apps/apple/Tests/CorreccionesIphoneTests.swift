@@ -41,6 +41,109 @@ final class CorreccionesIphoneTests: XCTestCase {
         XCTAssertEqual(catalogo.categoriasSeries.first?.cuantos, 1)
     }
 
+    func testCatalogoXtreamRealArmaMejorValoradasYRecientes() {
+        let json: [[String: Any]] = (1...10).map { i in
+            [
+                "stream_id": i,
+                "name": "Cinta \(i)",
+                "stream_icon": "https://panel.test/\(i).jpg",
+                "category_id": i.isMultiple(of: 2) ? "10" : "11",
+                "rating": String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), 6.0 + Double(i) * 0.2),
+                "added": "\(1_720_000_000 + i)",
+                "year": "2025",
+            ]
+        }
+        let peliculas = LecturaCatalogo.titulos(json, clase: .pelicula)
+        XCTAssertEqual(peliculas.count, 10)
+        XCTAssertTrue(peliculas.allSatisfy { !$0.cartel.isEmpty })
+        let filas = PortadaCatalogo.armar(
+            titulos: peliculas,
+            categorias: [
+                Categoria(id: "10", nombre: "Drama", cuantos: 5),
+                Categoria(id: "11", nombre: "Suspense", cuantos: 5),
+            ],
+            hoy: 2026
+        )
+        XCTAssertEqual(filas.first?.titulo, "Mejor valoradas")
+        XCTAssertEqual(filas.first?.numerada, true)
+        XCTAssertGreaterThanOrEqual(filas.first?.items.count ?? 0, 4)
+        XCTAssertTrue(filas.contains { $0.titulo == "Añadidas recientemente" })
+        XCTAssertTrue(filas.contains { $0.titulo == "Drama" })
+    }
+
+    func testCoverBigTambienCuentaComoCaratulaEnUnPanelReal() {
+        let json: [[String: Any]] = (1...8).map { i in
+            [
+                "stream_id": i,
+                "name": "Cinta \(i)",
+                "cover_big": "https://panel.test/grande\(i).jpg",
+                "category_id": "10",
+                "rating": "8.0",
+                "added": "\(1_720_000_000 + i)",
+                "year": "2025",
+            ]
+        }
+        let peliculas = LecturaCatalogo.titulos(json, clase: .pelicula)
+        XCTAssertTrue(peliculas.allSatisfy { $0.cartel.contains("grande") })
+        let filas = PortadaCatalogo.armar(
+            titulos: peliculas,
+            categorias: [Categoria(id: "10", nombre: "Drama", cuantos: 8)],
+            hoy: 2026
+        )
+        XCTAssertEqual(filas.first?.titulo, "Mejor valoradas")
+        XCTAssertTrue(filas.contains { $0.titulo == "Añadidas recientemente" })
+    }
+
+    func testEstrenosSinCaratulaNoEscondenLasMejorValoradas() {
+        var titulos: [Titulo] = (1...8).map { i in
+            Titulo(
+                id: "n\(i)", nombre: "Nueva \(i)", cartel: "",
+                categoriaId: "cine", extensionContenedor: "mp4", clase: .pelicula,
+                anio: "2026", nota: "9.0", alta: Double(1_800_000_000 + i)
+            )
+        }
+        titulos += (1...8).map { i in
+            Titulo(
+                id: "v\(i)", nombre: "Con arte \(i)", cartel: "https://panel.test/v\(i).jpg",
+                categoriaId: "cine", extensionContenedor: "mp4", clase: .pelicula,
+                anio: "2024", nota: "\(7 + i)", alta: Double(1_700_000_000 + i)
+            )
+        }
+        let filas = PortadaCatalogo.armar(
+            titulos: titulos,
+            categorias: [Categoria(id: "cine", nombre: "Cine", cuantos: 16)],
+            hoy: 2026
+        )
+        XCTAssertEqual(filas.first?.titulo, "Mejor valoradas")
+        XCTAssertTrue(filas.first?.items.allSatisfy { !$0.cartel.isEmpty } ?? false)
+        XCTAssertTrue(filas.contains { $0.titulo == "Añadidas recientemente" })
+    }
+
+    func testVistaPreviaTraeImagenesYBastantesTitulosParaLasFilas() {
+        let catalogo = VistaPrevia.catalogo
+        XCTAssertGreaterThanOrEqual(catalogo.peliculas.count, 10)
+        XCTAssertGreaterThanOrEqual(catalogo.series.count, 10)
+        XCTAssertGreaterThanOrEqual(catalogo.categoriasCine.count, 3)
+        XCTAssertGreaterThanOrEqual(catalogo.categoriasSeries.count, 2)
+        XCTAssertGreaterThanOrEqual(catalogo.categoriasDirecto.count, 4)
+        XCTAssertTrue(catalogo.canales.allSatisfy { !$0.logo.isEmpty })
+        XCTAssertTrue(catalogo.peliculas.allSatisfy { !$0.cartel.isEmpty && !$0.fondo.isEmpty })
+        XCTAssertTrue(catalogo.series.allSatisfy { !$0.cartel.isEmpty && !$0.fondo.isEmpty })
+        let cine = PortadaCatalogo.armar(titulos: catalogo.peliculas, categorias: catalogo.categoriasCine, hoy: 2026)
+        let series = PortadaCatalogo.armar(titulos: catalogo.series, categorias: catalogo.categoriasSeries, hoy: 2026)
+        XCTAssertEqual(cine.first?.titulo, "Mejor valoradas")
+        XCTAssertEqual(cine.first?.numerada, true)
+        XCTAssertTrue(cine.contains { $0.titulo == "Añadidas recientemente" })
+        XCTAssertEqual(series.first?.titulo, "Mejor valoradas")
+        XCTAssertTrue(series.contains { $0.titulo == "Añadidas recientemente" })
+        let casa = catalogo.series.first { $0.nombre == "Casa del agua" }
+        XCTAssertNotNil(casa)
+        let episodios = catalogo.episodiosPorSerie[casa!.id] ?? []
+        XCTAssertTrue(episodios.contains { $0.temporada == 1 })
+        XCTAssertTrue(episodios.contains { $0.temporada == 2 })
+        XCTAssertEqual(episodios.map(\.temporada).min(), 1)
+    }
+
     func testPortadaNoInventaTendenciaYNumeraLasMejorValoradas() {
         let titulos = (1...8).map { i in
             Titulo(

@@ -99,7 +99,7 @@ struct InicioVista: View {
             Text(String(localized: "inicio.seguir"))
                 .font(.title3.weight(.bold))
             HStack(spacing: 12) {
-                ArteRemoto(url: visto.cartel, titulo: visto.titulo, simbolo: "play.fill")
+                ArteRemoto(url: visto.cartel, titulo: visto.titulo, simbolo: "play.fill", muestraLeyenda: false)
                     .frame(width: 72, height: 72)
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 VStack(alignment: .leading, spacing: 6) {
@@ -203,8 +203,8 @@ struct CatalogoVista: View {
             if VistaPrevia.pantalla == "fichaPeli", modo == .cine, let primera = sesion.peliculas.first {
                 caminoFicha = primera
             }
-            if VistaPrevia.pantalla == "fichaSerie", modo == .series, let primera = sesion.series.first {
-                caminoFicha = primera
+            if VistaPrevia.pantalla == "fichaSerie", modo == .series {
+                caminoFicha = sesion.series.first { $0.nombre == "Casa del agua" } ?? sesion.series.first
             }
         }
         .navigationDestination(item: $caminoFicha) { titulo in
@@ -238,15 +238,17 @@ struct CatalogoVista: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 chips
-                if let visto = seguirDeEsteModo {
-                    seguirViendo(visto)
-                }
+                // El destacado va primero, como en Netflix. «Seguir viendo»
+                // encima del banner tapaba justo lo que se viene a mirar.
                 if let destacado = PortadaCatalogo.destacado(de: titulosVisibles) {
                     NavigationLink(value: destacado) {
                         HeroeInicio(titulo: destacado)
                     }
                     .buttonStyle(.plain)
                     .padding(.horizontal, 20)
+                }
+                if let visto = seguirDeEsteModo {
+                    seguirViendo(visto)
                 }
                 ForEach(filasPortada) { fila in
                     filaTitulos(fila)
@@ -284,7 +286,7 @@ struct CatalogoVista: View {
             Text(String(localized: "inicio.seguir"))
                 .font(.title3.weight(.bold))
             HStack(spacing: 12) {
-                ArteRemoto(url: visto.cartel, titulo: visto.titulo)
+                ArteRemoto(url: visto.cartel, titulo: visto.titulo, muestraLeyenda: false)
                     .frame(width: 72, height: 72)
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 VStack(alignment: .leading, spacing: 6) {

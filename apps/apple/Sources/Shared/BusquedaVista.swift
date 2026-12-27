@@ -101,7 +101,7 @@ struct BusquedaVista: View {
         .navigationTitle(String(localized: "pestana.buscar"))
         .onAppear {
             if VistaPrevia.activa && VistaPrevia.pantalla == "buscar" {
-                consulta = "Marea"
+                consulta = "mar"
             } else if VistaPrevia.activa && VistaPrevia.pantalla == "buscarVacio" {
                 consulta = ""
             }

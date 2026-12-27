@@ -1,29 +1,32 @@
 import SwiftUI
+import UIKit
 
 struct FichaPeliculaVista: View {
     @EnvironmentObject private var sesion: SesionApp
     let titulo: Titulo
     @State private var ficha: Titulo?
     @State private var gente: [ActorReparto] = []
+    @State private var desplazamiento: CGFloat = 0
 
     private var actual: Titulo { ficha ?? sesion.mejorado(titulo) }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                Color.clear.frame(height: 1)
+                    .background(ObservadorDesplazamientoFicha(valor: $desplazamiento))
                 CabeceraFicha(titulo: actual)
                 VStack(alignment: .leading, spacing: 12) {
                     Text(actual.nombre).font(.largeTitle.weight(.bold))
-                    if !PortadaCatalogo.datosDe(actual).isEmpty {
-                        Text(PortadaCatalogo.datosDe(actual))
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Tema.textoDim)
-                    }
-                    HStack(spacing: 8) {
-                        if !actual.nota.isEmpty { pastilla("★ \(actual.nota.replacingOccurrences(of: ".", with: ","))") }
-                        if !actual.anio.isEmpty { pastilla(actual.anio) }
-                        if !actual.duracion.isEmpty { pastilla(actual.duracion) }
-                        if !actual.generos.isEmpty { pastilla(actual.generos) }
+                    // Año, nota y género iban en una línea y otra vez en
+                    // pastillas. Con una sola fila se lee igual y no se pisa.
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            if !actual.nota.isEmpty { pastilla("★ \(actual.nota.replacingOccurrences(of: ".", with: ","))") }
+                            if !actual.anio.isEmpty { pastilla(actual.anio) }
+                            if !actual.duracion.isEmpty { pastilla(actual.duracion) }
+                            if !actual.generos.isEmpty { pastilla(actual.generos) }
+                        }
                     }
                     if !actual.sinopsis.isEmpty {
                         Text(actual.sinopsis).foregroundStyle(Tema.textoDim)
@@ -62,6 +65,7 @@ struct FichaPeliculaVista: View {
             }
         }
         .fondoApp()
+        .proteccionFicha(desplazamiento: desplazamiento)
         .task {
             ficha = await sesion.ficha(de: titulo)
             gente = await sesion.reparto(de: ficha ?? titulo)
@@ -91,6 +95,7 @@ struct FichaPeliculaVista: View {
     private func pastilla(_ texto: String) -> some View {
         Text(texto)
             .font(.caption.weight(.semibold))
+            .lineLimit(1)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .background(Tema.elevado2)
@@ -113,26 +118,26 @@ struct FichaSerieVista: View {
     @State private var cargando = true
     @State private var ficha: Titulo?
     @State private var gente: [ActorReparto] = []
+    @State private var desplazamiento: CGFloat = 0
 
     private var actual: Titulo { ficha ?? sesion.mejorado(serie) }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                Color.clear.frame(height: 1)
+                    .background(ObservadorDesplazamientoFicha(valor: $desplazamiento))
                 CabeceraFicha(titulo: actual, simbolo: "play.rectangle.on.rectangle")
                 VStack(alignment: .leading, spacing: 12) {
                     Text(actual.nombre).font(.largeTitle.weight(.bold))
-                    if !PortadaCatalogo.datosDe(actual).isEmpty {
-                        Text(PortadaCatalogo.datosDe(actual))
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Tema.textoDim)
-                    }
-                    HStack(spacing: 8) {
-                        if !actual.nota.isEmpty { pastillaSerie("★ \(actual.nota.replacingOccurrences(of: ".", with: ","))") }
-                        if !actual.anio.isEmpty { pastillaSerie(actual.anio) }
-                        pastillaSerie(subtitulo)
-                        if !actual.duracion.isEmpty { pastillaSerie(actual.duracion) }
-                        if !actual.generos.isEmpty { pastillaSerie(actual.generos) }
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            if !actual.nota.isEmpty { pastillaSerie("★ \(actual.nota.replacingOccurrences(of: ".", with: ","))") }
+                            if !actual.anio.isEmpty { pastillaSerie(actual.anio) }
+                            if !actual.duracion.isEmpty { pastillaSerie(actual.duracion) }
+                            if !actual.generos.isEmpty { pastillaSerie(actual.generos) }
+                            pastillaSerie(subtitulo)
+                        }
                     }
                     if !actual.sinopsis.isEmpty {
                         Text(actual.sinopsis).foregroundStyle(Tema.textoDim)
@@ -184,7 +189,7 @@ struct FichaSerieVista: View {
                                 Task { await sesion.abrir(episodio: episodio, serie: serie) }
                             } label: {
                                 HStack(alignment: .top, spacing: 12) {
-                                    ArteRemoto(url: episodio.cartel.isEmpty ? actual.cartel : episodio.cartel, titulo: "E\(episodio.numero)")
+                                    ArteRemoto(url: episodio.cartel.isEmpty ? actual.cartel : episodio.cartel, titulo: "E\(episodio.numero)", muestraLeyenda: false)
                                         .frame(width: 112, height: 64)
                                         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                                     VStack(alignment: .leading, spacing: 4) {
@@ -226,12 +231,15 @@ struct FichaSerieVista: View {
             }
         }
         .fondoApp()
+        .proteccionFicha(desplazamiento: desplazamiento)
         .task {
             cargando = true
             ficha = await sesion.ficha(de: serie)
             gente = await sesion.reparto(de: ficha ?? serie)
             episodios = await sesion.episodios(de: serie)
-            temporada = episodios.first?.temporada ?? 1
+            // La primera temporada, no la primera que llegue. En la vista
+            // previa Casa del agua solo tenía S02 y la ficha abría en «T2».
+            temporada = episodios.map(\.temporada).min() ?? 1
             cargando = false
         }
         .onAppear { sesion.entrarEnFicha() }
@@ -269,6 +277,7 @@ struct FichaSerieVista: View {
     private func pastillaSerie(_ texto: String) -> some View {
         Text(texto)
             .font(.caption.weight(.semibold))
+            .lineLimit(1)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .background(Tema.elevado2)
@@ -290,7 +299,9 @@ struct CabeceraFicha: View {
                 simbolo: simbolo,
                 muestraLeyenda: false
             )
-            .frame(height: titulo.fondo.isEmpty ? 280 : 320)
+            // Más alto que antes: la imagen sube hasta el borde, debajo de
+            // la hora, en vez de empezar bajo una franja negra.
+            .frame(height: titulo.fondo.isEmpty ? 340 : 380)
             .frame(maxWidth: .infinity)
             .clipped()
             LinearGradient(colors: [.clear, Tema.fondo], startPoint: .center, endPoint: .bottom)
@@ -358,7 +369,11 @@ struct CaraActor: View {
     var body: some View {
         ZStack {
             Circle().fill(Tema.elevado2)
-            if let url = URL(string: actor.foto), !actor.foto.isEmpty {
+            if let local = ImagenLocal.cargar(actor.foto) {
+                Image(uiImage: local).resizable().scaledToFill()
+                    .frame(width: 64, height: 64)
+                    .clipped()
+            } else if let url = URL(string: actor.foto), !actor.foto.isEmpty {
                 AsyncImage(url: url) { fase in
                     switch fase {
                     case .success(let imagen):
@@ -383,6 +398,102 @@ struct CaraActor: View {
 
     private var inicialesTexto: String {
         actor.nombre.split(separator: " ").prefix(2).compactMap { $0.first }.map(String.init).joined().uppercased()
+    }
+}
+
+/// La ficha sube la imagen hasta arriba, como Netflix. En reposo basta un
+/// degradado para leer la hora. Al desplazar, la franja se vuelve opaca:
+/// si no, las pastillas y el reparto se leen encima del reloj.
+private struct ProteccionFicha: ViewModifier {
+    var desplazamiento: CGFloat
+
+    /// `desplazamiento` es el `contentOffset.y` del scroll: 0 en reposo.
+    /// A los 20 puntos la franja ya tapa hora y botón de volver; si no,
+    /// el título de la serie se leía encima del reloj.
+    private var desplazada: Bool { desplazamiento > 20 }
+
+    private var velo: Double { desplazada ? 1 : 0.38 }
+
+    func body(content: Content) -> some View {
+        content
+            .ignoresSafeArea(edges: .top)
+            .overlay(alignment: .top) {
+                VStack(spacing: 0) {
+                    Tema.fondo.opacity(velo)
+                        .frame(height: 124)
+                    LinearGradient(
+                        colors: [Tema.fondo.opacity(velo), .clear],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: 32)
+                }
+                .ignoresSafeArea(edges: .top)
+                .allowsHitTesting(false)
+            }
+            #if os(iOS)
+            .toolbarBackground(.hidden, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
+            #endif
+    }
+}
+
+/// SwiftUI no avisaba del scroll de la ficha de serie: había varios
+/// `ScrollView` anidados y la preferencia volvía a 0 al salir el
+/// sentinel. Se lee el `UIScrollView` vertical que envuelve la ficha.
+private struct ObservadorDesplazamientoFicha: UIViewRepresentable {
+    @Binding var valor: CGFloat
+
+    func makeUIView(context: Context) -> VistaObservadora {
+        let vista = VistaObservadora()
+        vista.alCambiar = { valor = $0 }
+        return vista
+    }
+
+    func updateUIView(_ uiView: VistaObservadora, context: Context) {
+        uiView.alCambiar = { valor = $0 }
+        uiView.enganchar()
+    }
+
+    final class VistaObservadora: UIView {
+        var alCambiar: ((CGFloat) -> Void)?
+        private var observacion: NSKeyValueObservation?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            enganchar()
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            enganchar()
+        }
+
+        func enganchar() {
+            guard observacion == nil, let scroll = scrollVertical() else { return }
+            observacion = scroll.observe(\.contentOffset, options: [.initial, .new]) { [weak self] visto, _ in
+                let y = visto.contentOffset.y + visto.adjustedContentInset.top
+                DispatchQueue.main.async { self?.alCambiar?(y) }
+            }
+        }
+
+        /// El primer `UIScrollView` al subir es el de la ficha. Los
+        /// horizontales de chips y similares no son ancestros de este
+        /// sentinel.
+        private func scrollVertical() -> UIScrollView? {
+            var actual: UIView? = superview
+            while let vista = actual {
+                if let scroll = vista as? UIScrollView { return scroll }
+                actual = vista.superview
+            }
+            return nil
+        }
+    }
+}
+
+private extension View {
+    func proteccionFicha(desplazamiento: CGFloat) -> some View {
+        modifier(ProteccionFicha(desplazamiento: desplazamiento))
     }
 }
 

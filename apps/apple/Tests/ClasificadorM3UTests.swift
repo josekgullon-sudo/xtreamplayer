@@ -56,6 +56,8 @@ final class ClasificadorM3UTests: XCTestCase {
         XCTAssertFalse(catalogo.canales.isEmpty)
         XCTAssertFalse(catalogo.peliculas.isEmpty)
         XCTAssertFalse(catalogo.series.isEmpty)
-        XCTAssertGreaterThanOrEqual(catalogo.episodiosPorSerie.values.map(\.count).reduce(0, +), 6)
+        XCTAssertGreaterThanOrEqual(catalogo.episodiosPorSerie.values.map(\.count).reduce(0, +), 20)
+        XCTAssertGreaterThanOrEqual(catalogo.peliculas.count, 10)
+        XCTAssertGreaterThanOrEqual(catalogo.series.count, 10)
     }
 }
