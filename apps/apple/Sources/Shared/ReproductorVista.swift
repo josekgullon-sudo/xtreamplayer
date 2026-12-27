@@ -1,6 +1,9 @@
 import AVFoundation
 import AVKit
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
 struct ReproductorVista: View {
     @EnvironmentObject private var sesion: SesionApp
