@@ -123,13 +123,37 @@ def listar(ruta: str) -> list[dict]:
 
 
 
+def sujeto_certificado(certificado: dict) -> str:
+    """El nombre que da la API es el del equipo, no el del CSR.
+
+    En testflight-ios-9 había dos certificados de distribución y ninguno
+    llevaba «TotalPlayer CI» en name ni en displayName, así que no se
+    reconoció ninguno como nuestro. El sujeto del propio certificado sí
+    conserva el CN=TotalPlayer CI del CSR.
+    """
+    contenido = (certificado.get("attributes") or {}).get("certificateContent") or ""
+    if not contenido:
+        return ""
+    try:
+        der = base64.b64decode(contenido)
+    except ValueError:
+        return ""
+    orden = openssl_p12() + ["x509", "-noout", "-subject", "-nameopt", "RFC2253"]
+    if not der.lstrip().startswith(b"-----BEGIN"):
+        orden += ["-inform", "DER"]
+    hecho = subprocess.run(orden, input=der, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if hecho.returncode != 0:
+        return ""
+    return hecho.stdout.decode("utf-8", "replace").strip()
+
+
 def es_certificado_ci(certificado: dict) -> bool:
     atributos = certificado.get("attributes") or {}
     texto = " ".join(
         str(atributos.get(clave) or "")
         for clave in ("name", "displayName", "commonName")
     )
-    return "TotalPlayer CI" in texto
+    return "TotalPlayer CI" in texto or "CN=TotalPlayer CI" in sujeto_certificado(certificado)
 
 
 def certificado_a_pem(origen: Path, destino: Path) -> None:
@@ -169,9 +193,12 @@ def preparar_certificado(temporal: Path) -> str:
             )
             pedir("DELETE", f"/certificates/{propios[0]['id']}")
         else:
+            # Los sujetos no son secretos y dicen si el nombre de la API
+            # engañaba o si los certificados son de verdad ajenos.
+            sujetos = "; ".join(sujeto_certificado(c) or "(sin sujeto)" for c in certificados)
             print(
                 f"Hay {len(certificados)} certificados de distribución y ninguno es de este flujo. "
-                "No se revoca ninguno ajeno.",
+                f"No se revoca ninguno ajeno. Sujetos: {sujetos}",
                 flush=True,
             )
 
