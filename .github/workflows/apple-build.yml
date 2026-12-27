@@ -8,6 +8,11 @@ name: Aplicación Apple
 
 on:
   push:
+    # Una etiqueta testflight-* no es un cambio de código: si este flujo
+    # también arranca, se queda el runner de macOS y TestFlight caduca
+    # esperando. Las etiquetas de subida las atiende solo apple-testflight.yml.
+    tags-ignore:
+      - "testflight-*"
     paths:
       - "apps/apple/**"
       - ".github/workflows/apple-build.yml"
