@@ -31,6 +31,8 @@
 "catalogo.guia" = "Guía";
 "catalogo.enFavoritos" = "En favoritos";
 "catalogo.verTodo" = "Ver todo el catálogo";
+"catalogo.verMas" = "Ver más";
+"ficha.similares" = "Títulos similares";
 "catalogo.mejor" = "Para empezar";
 "catalogo.vacioTexto" = "Prueba otra categoría o recarga la lista desde Ajustes.";
 "directo.vacioTitulo" = "No hay canales en esta vista";

@@ -45,6 +45,9 @@ struct Titulo: Identifiable, Hashable, Sendable {
     var anio: String = ""
     var nota: String = ""
     var urlPropia: String = ""
+    /// Cuándo lo añadió el panel, en segundos. 0 si la lista no lo dice.
+    var alta: Double = 0
+    var generos: String = ""
 }
 
 struct Episodio: Identifiable, Hashable, Sendable {

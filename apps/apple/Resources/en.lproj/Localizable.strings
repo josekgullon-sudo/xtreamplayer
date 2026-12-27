@@ -31,6 +31,8 @@
 "catalogo.guia" = "Guide";
 "catalogo.enFavoritos" = "In favourites";
 "catalogo.verTodo" = "See the full catalogue";
+"catalogo.verMas" = "See more";
+"ficha.similares" = "Similar titles";
 "catalogo.mejor" = "Start here";
 "catalogo.vacioTexto" = "Try another category or reload the playlist from Settings.";
 "directo.vacioTitulo" = "No channels in this view";

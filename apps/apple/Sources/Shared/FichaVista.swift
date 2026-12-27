@@ -3,32 +3,35 @@ import SwiftUI
 struct FichaPeliculaVista: View {
     @EnvironmentObject private var sesion: SesionApp
     let titulo: Titulo
+    @State private var ficha: Titulo?
+
+    private var actual: Titulo { ficha ?? titulo }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 ZStack(alignment: .bottomLeading) {
-                    ArteRemoto(url: titulo.cartel, titulo: titulo.nombre)
+                    ArteRemoto(url: actual.cartel, titulo: actual.nombre)
                         .frame(height: 280)
                         .frame(maxWidth: .infinity)
                         .clipped()
                     LinearGradient(colors: [.clear, Tema.fondo], startPoint: .center, endPoint: .bottom)
                 }
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(titulo.nombre).font(.largeTitle.weight(.bold))
+                    Text(actual.nombre).font(.largeTitle.weight(.bold))
                     HStack(spacing: 8) {
-                        if !titulo.nota.isEmpty { pastilla(titulo.nota) }
-                        if !titulo.anio.isEmpty { pastilla(titulo.anio) }
-                        pastilla(titulo.categoriaId)
+                        if !actual.nota.isEmpty { pastilla("★ \(actual.nota)") }
+                        if !actual.anio.isEmpty { pastilla(actual.anio) }
+                        if !actual.generos.isEmpty { pastilla(actual.generos) }
                     }
-                    if !titulo.sinopsis.isEmpty {
-                        Text(titulo.sinopsis).foregroundStyle(Tema.textoDim)
+                    if !actual.sinopsis.isEmpty {
+                        Text(actual.sinopsis).foregroundStyle(Tema.textoDim)
                     } else {
                         Text(String(localized: "ficha.sinSinopsis")).foregroundStyle(Tema.textoDim)
                     }
                     HStack(spacing: 12) {
                         Button {
-                            Task { await sesion.abrir(titulo: titulo) }
+                            Task { await sesion.abrir(titulo: actual) }
                         } label: {
                             Label(String(localized: "ficha.reproducir"), systemImage: "play.fill")
                                 .frame(maxWidth: .infinity)
@@ -46,13 +49,30 @@ struct FichaPeliculaVista: View {
                     }
                 }
                 .padding(.horizontal, 20)
-                .padding(.bottom, 40)
+                similares
+                    .padding(.bottom, 40)
             }
         }
         .fondoApp()
+        .task { ficha = await sesion.ficha(de: titulo) }
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
+    }
+
+    @ViewBuilder
+    private var similares: some View {
+        let otras = PortadaCatalogo.similares(a: titulo, en: sesion.peliculas)
+        if !otras.isEmpty {
+            FilaHorizontal(titulo: String(localized: "ficha.similares"), items: otras) { otra in
+                NavigationLink {
+                    FichaPeliculaVista(titulo: otra)
+                } label: {
+                    TarjetaTitulo(titulo: otra).frame(width: 118)
+                }
+                .buttonStyle(.plain)
+            }
+        }
     }
 
     private func pastilla(_ texto: String) -> some View {
@@ -71,17 +91,27 @@ struct FichaSerieVista: View {
     @State private var episodios: [Episodio] = []
     @State private var temporada = 1
     @State private var cargando = true
+    @State private var ficha: Titulo?
+
+    private var actual: Titulo { ficha ?? serie }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                ArteRemoto(url: serie.cartel, titulo: serie.nombre, simbolo: "play.rectangle.on.rectangle")
+                ArteRemoto(url: actual.cartel, titulo: actual.nombre, simbolo: "play.rectangle.on.rectangle")
                     .frame(height: 240)
                     .frame(maxWidth: .infinity)
                     .clipped()
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(serie.nombre).font(.largeTitle.weight(.bold))
-                    Text(subtitulo).foregroundStyle(Tema.textoDim)
+                    Text(actual.nombre).font(.largeTitle.weight(.bold))
+                    HStack(spacing: 8) {
+                        if !actual.nota.isEmpty { pastillaSerie("★ \(actual.nota)") }
+                        if !actual.anio.isEmpty { pastillaSerie(actual.anio) }
+                        pastillaSerie(subtitulo)
+                    }
+                    if !actual.sinopsis.isEmpty {
+                        Text(actual.sinopsis).foregroundStyle(Tema.textoDim)
+                    }
                     HStack(spacing: 12) {
                         Button {
                             if let primero = episodios.first {
@@ -145,12 +175,14 @@ struct FichaSerieVista: View {
                     }
                 }
                 .padding(.horizontal, 20)
-                .padding(.bottom, 40)
+                similaresSerie
+                Color.clear.frame(height: 24)
             }
         }
         .fondoApp()
         .task {
             cargando = true
+            ficha = await sesion.ficha(de: serie)
             episodios = await sesion.episodios(de: serie)
             temporada = episodios.first?.temporada ?? 1
             cargando = false
@@ -158,6 +190,21 @@ struct FichaSerieVista: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
+    }
+
+    @ViewBuilder
+    private var similaresSerie: some View {
+        let otras = PortadaCatalogo.similares(a: serie, en: sesion.series)
+        if !otras.isEmpty {
+            FilaHorizontal(titulo: String(localized: "ficha.similares"), items: otras) { otra in
+                NavigationLink {
+                    FichaSerieVista(serie: otra)
+                } label: {
+                    TarjetaTitulo(titulo: otra).frame(width: 118)
+                }
+                .buttonStyle(.plain)
+            }
+        }
     }
 
     private var temporadas: [Int] {
@@ -168,5 +215,14 @@ struct FichaSerieVista: View {
         let n = Set(episodios.map(\.temporada)).count
         if n == 0 { return serie.categoriaId }
         return n == 1 ? "1 temporada" : "\(n) temporadas"
+    }
+
+    private func pastillaSerie(_ texto: String) -> some View {
+        Text(texto)
+            .font(.caption.weight(.semibold))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(Tema.elevado2)
+            .clipShape(Capsule())
     }
 }

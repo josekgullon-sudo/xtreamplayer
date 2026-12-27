@@ -35,19 +35,55 @@ struct BotonMarca: ButtonStyle {
 struct ChipCategoria: View {
     let titulo: String
     var activo: Bool
+    var icono: String = ""
     var accion: () -> Void
 
     var body: some View {
         Button(action: accion) {
-            Text(titulo)
-                .font(.subheadline.weight(.semibold))
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .background(activo ? Tema.carmesi : Tema.elevado2)
-                .foregroundStyle(activo ? Color.white : Tema.texto)
-                .clipShape(Capsule())
+            HStack(spacing: 6) {
+                if !icono.isEmpty {
+                    Image(systemName: icono)
+                        .font(.caption.weight(.semibold))
+                }
+                Text(titulo)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .background(activo ? Tema.carmesi : Tema.elevado2)
+            .foregroundStyle(activo ? Color.white : Tema.texto)
+            .clipShape(Capsule())
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// Fila de carpetas con margen real a los dos lados. Sin este margen, el
+/// primer chip se corta contra el borde y solo se lee el «0» del contador.
+struct FilaCategorias: View {
+    let categorias: [Categoria]
+    @Binding var categoria: String
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ChipCategoria(titulo: String(localized: "catalogo.todo"), activo: categoria.isEmpty) {
+                    categoria = ""
+                }
+                ForEach(categorias) { cat in
+                    ChipCategoria(
+                        titulo: "\(cat.nombre) · \(cat.cuantos)",
+                        activo: categoria == cat.id,
+                        icono: Tema.iconoCategoria(cat.nombre)
+                    ) {
+                        categoria = cat.id
+                    }
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 2)
+        }
     }
 }
 
@@ -150,6 +186,48 @@ struct ReservaArte: View {
     }
 }
 
+/// El logo va solo, sobre un fondo oscuro siempre igual. El nombre de
+/// reserva y el icono de tele no pueden quedar debajo del PNG: en la
+/// compilación 13 se veían los dos a la vez, encima de un color distinto
+/// por canal.
+struct LogoCanal: View {
+    let url: String
+    let nombre: String
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Tema.elevado2)
+            if let destino = URL(string: url), !url.isEmpty {
+                AsyncImage(url: destino) { fase in
+                    switch fase {
+                    case .success(let imagen):
+                        imagen
+                            .resizable()
+                            .scaledToFit()
+                            .padding(12)
+                    case .failure:
+                        nombreSuelto
+                    default:
+                        ProgressView().tint(Tema.textoDim)
+                    }
+                }
+            } else {
+                nombreSuelto
+            }
+        }
+    }
+
+    private var nombreSuelto: some View {
+        Text(nombre)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(Tema.textoDim)
+            .multilineTextAlignment(.center)
+            .lineLimit(3)
+            .padding(8)
+    }
+}
+
 struct TarjetaCanal: View {
     let canal: Canal
     var favorito: Bool
@@ -157,12 +235,13 @@ struct TarjetaCanal: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             ZStack(alignment: .topTrailing) {
-                ArteRemoto(url: canal.logo, titulo: canal.nombre, simbolo: "tv", relleno: false)
-                    .padding(12)
+                LogoCanal(url: canal.logo, nombre: canal.nombre)
                     .frame(maxWidth: .infinity)
                     .frame(height: lado)
-                    .background(Tema.elevado2)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .stroke(Tema.borde, lineWidth: 1)
+                    )
                 if favorito {
                     Image(systemName: "heart.fill")
                         .font(.caption)
@@ -192,6 +271,7 @@ struct TarjetaCanal: View {
 struct TarjetaTitulo: View {
     let titulo: Titulo
     var favorito: Bool = false
+    var puesto: Int = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -219,6 +299,15 @@ struct TarjetaTitulo: View {
                         .clipShape(Capsule())
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                         .padding(8)
+                }
+                if puesto > 0 {
+                    Text("\(puesto)")
+                        .font(.system(size: 42, weight: .heavy))
+                        .foregroundStyle(.white)
+                        .shadow(color: .black.opacity(0.8), radius: 2, y: 1)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                        .padding(.leading, 6)
+                        .padding(.bottom, 2)
                 }
             }
             Text(titulo.nombre)

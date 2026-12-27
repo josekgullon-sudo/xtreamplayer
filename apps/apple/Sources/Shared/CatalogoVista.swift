@@ -36,7 +36,7 @@ struct InicioVista: View {
                     if let visto = sesion.vistos.first {
                         seguirViendo(visto)
                     }
-                    if let peli = sesion.peliculas.first {
+                    if let peli = PortadaCatalogo.destacado(de: sesion.peliculas) {
                         NavigationLink {
                             FichaPeliculaVista(titulo: peli)
                         } label: {
@@ -98,7 +98,7 @@ struct InicioVista: View {
             Text(String(localized: "inicio.seguir"))
                 .font(.title3.weight(.bold))
             HStack(spacing: 12) {
-                ArteRemoto(url: visto.cartel, titulo: visto.titulo)
+                ArteRemoto(url: visto.cartel, titulo: visto.titulo, simbolo: "play.fill")
                     .frame(width: 72, height: 72)
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 VStack(alignment: .leading, spacing: 6) {
@@ -215,25 +215,90 @@ struct CatalogoVista: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 chips
-                if let destacado = titulosFiltrados.first {
+                if let visto = seguirDeEsteModo {
+                    seguirViendo(visto)
+                }
+                if let destacado = PortadaCatalogo.destacado(de: titulosFiltrados) {
                     NavigationLink(value: destacado) {
                         HeroeInicio(titulo: destacado)
                     }
                     .buttonStyle(.plain)
                     .padding(.horizontal, 20)
                 }
-                FilaHorizontal(titulo: String(localized: "catalogo.mejor"), items: Array(titulosFiltrados.prefix(12))) { titulo in
-                    NavigationLink(value: titulo) {
-                        TarjetaTitulo(titulo: titulo, favorito: esFavorito(titulo))
-                            .frame(width: 124)
-                    }
-                    .buttonStyle(.plain)
+                ForEach(filasPortada) { fila in
+                    filaTitulos(fila)
                 }
                 Button(String(localized: "catalogo.verTodo")) { verTodo = true }
                     .buttonStyle(BotonMarca(secundario: true))
                     .padding(.horizontal, 20)
             }
             .padding(.bottom, 110)
+        }
+    }
+
+    private var filasPortada: [PortadaCatalogo.Fila] {
+        PortadaCatalogo.armar(titulos: titulosFiltrados, categorias: categorias)
+    }
+
+    private var seguirDeEsteModo: Visto? {
+        let clase = modo == .series ? "serie" : "vod"
+        return sesion.vistos.first { $0.clase == clase || (modo == .series && $0.clase == "serie") }
+    }
+
+    private func seguirViendo(_ visto: Visto) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(String(localized: "inicio.seguir"))
+                .font(.title3.weight(.bold))
+            HStack(spacing: 12) {
+                ArteRemoto(url: visto.cartel, titulo: visto.titulo)
+                    .frame(width: 72, height: 72)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(visto.titulo).font(.headline)
+                    if visto.duracion > 0 {
+                        ProgressView(value: min(visto.segundo / max(visto.duracion, 1), 1))
+                            .tint(Tema.carmesi)
+                    }
+                }
+                Spacer()
+            }
+            .padding(12)
+            .background(Tema.elevado)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .padding(.horizontal, 20)
+    }
+
+    private func filaTitulos(_ fila: PortadaCatalogo.Fila) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text(fila.titulo).font(.title3.weight(.bold))
+                Spacer()
+                if !fila.categoriaId.isEmpty {
+                    Button(String(localized: "catalogo.verMas")) {
+                        categoria = fila.categoriaId
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Tema.carmesiVivo)
+                }
+            }
+            .padding(.horizontal, 20)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: 12) {
+                    ForEach(Array(fila.items.enumerated()), id: \.element.id) { indice, titulo in
+                        NavigationLink(value: titulo) {
+                            TarjetaTitulo(
+                                titulo: titulo,
+                                favorito: esFavorito(titulo),
+                                puesto: fila.numerada ? indice + 1 : 0
+                            )
+                            .frame(width: 124)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 20)
+            }
         }
     }
 
@@ -285,19 +350,7 @@ struct CatalogoVista: View {
     }
 
     private var chips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ChipCategoria(titulo: String(localized: "catalogo.todo"), activo: categoria.isEmpty) {
-                    categoria = ""
-                }
-                ForEach(categorias) { cat in
-                    ChipCategoria(titulo: "\(cat.nombre) · \(cat.cuantos)", activo: categoria == cat.id) {
-                        categoria = cat.id
-                    }
-                }
-            }
-            .padding(.horizontal, 16)
-        }
+        FilaCategorias(categorias: categorias, categoria: $categoria)
     }
 
     private var vacioTexto: String {

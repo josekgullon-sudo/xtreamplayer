@@ -67,6 +67,41 @@ enum LecturaCatalogo {
         }
     }
 
+    /// El panel manda las carpetas sin decir cuántos títulos hay dentro.
+    /// El contador se saca del catálogo ya leído: si no, todas las pastillas
+    /// enseñan «0» aunque la carpeta esté llena, que es lo que se vio en
+    /// la compilación 13 con una lista Xtream real.
+    static func conCuentas(_ categorias: [Categoria], ids: [String]) -> [Categoria] {
+        var cuentas: [String: Int] = [:]
+        for id in ids where !id.isEmpty {
+            cuentas[id, default: 0] += 1
+        }
+        return categorias.map { cat in
+            var copia = cat
+            copia.cuantos = cuentas[cat.id] ?? 0
+            return copia
+        }
+    }
+
+    /// Ficha de `get_vod_info` o `get_series_info`. El listado no trae
+    /// sinopsis ni géneros; esto sí, cuando el panel los manda.
+    static func ficha(_ json: Any, sobre titulo: Titulo) -> Titulo {
+        guard let objeto = json as? [String: Any] else { return titulo }
+        let info = objeto["info"] as? [String: Any] ?? objeto
+        var copia = titulo
+        let trama = texto(info["plot"]).isEmpty ? texto(info["description"]) : texto(info["plot"])
+        if !trama.isEmpty { copia.sinopsis = trama }
+        let genero = texto(info["genre"])
+        if !genero.isEmpty { copia.generos = genero }
+        let nota = texto(info["rating"])
+        if !nota.isEmpty { copia.nota = nota }
+        let anio = texto(info["year"]).isEmpty ? String(texto(info["releasedate"]).prefix(4)) : texto(info["year"])
+        if !anio.isEmpty { copia.anio = anio }
+        let cartel = texto(info["movie_image"]).isEmpty ? texto(info["cover"]) : texto(info["movie_image"])
+        if copia.cartel.isEmpty, !cartel.isEmpty { copia.cartel = cartel }
+        return copia
+    }
+
     static func canales(_ json: Any) -> [Canal] {
         filas(json).compactMap { fila in
             let id = texto(fila["stream_id"])
@@ -95,7 +130,9 @@ enum LecturaCatalogo {
                 clase: clase,
                 sinopsis: texto(fila["plot"]),
                 anio: texto(fila["year"]).isEmpty ? String(texto(fila["releasedate"]).prefix(4)) : texto(fila["year"]),
-                nota: texto(fila["rating"])
+                nota: texto(fila["rating"]),
+                alta: Double(texto(fila["added"])) ?? 0,
+                generos: texto(fila["genre"])
             )
         }
     }

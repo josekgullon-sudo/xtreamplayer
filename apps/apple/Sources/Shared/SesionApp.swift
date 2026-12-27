@@ -170,12 +170,12 @@ final class SesionApp: ObservableObject {
                 async let cine = ClienteCasa.compartido.catalogoXtream(accion: "get_vod_streams")
                 async let catsSerie = ClienteCasa.compartido.catalogoXtream(accion: "get_series_categories")
                 async let listaSeries = ClienteCasa.compartido.catalogoXtream(accion: "get_series")
-                categoriasDirecto = LecturaCatalogo.categorias(try await cats)
                 canales = LecturaCatalogo.canales(try await vivos)
-                categoriasCine = LecturaCatalogo.categorias(try await catsCine)
                 peliculas = LecturaCatalogo.titulos(try await cine, clase: .pelicula)
-                categoriasSeries = LecturaCatalogo.categorias(try await catsSerie)
                 series = LecturaCatalogo.titulos(try await listaSeries, clase: .serie)
+                categoriasDirecto = LecturaCatalogo.conCuentas(LecturaCatalogo.categorias(try await cats), ids: canales.map(\.categoriaId))
+                categoriasCine = LecturaCatalogo.conCuentas(LecturaCatalogo.categorias(try await catsCine), ids: peliculas.map(\.categoriaId))
+                categoriasSeries = LecturaCatalogo.conCuentas(LecturaCatalogo.categorias(try await catsSerie), ids: series.map(\.categoriaId))
                 episodiosM3U = [:]
                 vistos = (try? await ClienteCasa.compartido.leerVistos()) ?? []
             } else if let creds = leerCredenciales() {
@@ -186,12 +186,12 @@ final class SesionApp: ObservableObject {
                 async let cine = ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: "get_vod_streams")
                 async let catsSerie = ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: "get_series_categories")
                 async let listaSeries = ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: "get_series")
-                categoriasDirecto = LecturaCatalogo.categorias(try await cats)
                 canales = LecturaCatalogo.canales(try await vivos)
-                categoriasCine = LecturaCatalogo.categorias(try await catsCine)
                 peliculas = LecturaCatalogo.titulos(try await cine, clase: .pelicula)
-                categoriasSeries = LecturaCatalogo.categorias(try await catsSerie)
                 series = LecturaCatalogo.titulos(try await listaSeries, clase: .serie)
+                categoriasDirecto = LecturaCatalogo.conCuentas(LecturaCatalogo.categorias(try await cats), ids: canales.map(\.categoriaId))
+                categoriasCine = LecturaCatalogo.conCuentas(LecturaCatalogo.categorias(try await catsCine), ids: peliculas.map(\.categoriaId))
+                categoriasSeries = LecturaCatalogo.conCuentas(LecturaCatalogo.categorias(try await catsSerie), ids: series.map(\.categoriaId))
                 episodiosM3U = [:]
             }
             if canales.isEmpty && peliculas.isEmpty && series.isEmpty && aviso.isEmpty {
@@ -225,6 +225,25 @@ final class SesionApp: ObservableObject {
             return LecturaCatalogo.guia(json)
         } catch {
             return []
+        }
+    }
+
+    func ficha(de titulo: Titulo) async -> Titulo {
+        if origen == .m3uPropio || VistaPrevia.activa { return titulo }
+        do {
+            let json: Any
+            let accion = titulo.clase == .serie ? "get_series_info" : "get_vod_info"
+            let clave = titulo.clase == .serie ? "series_id" : "vod_id"
+            if origen == .gestionada {
+                json = try await ClienteCasa.compartido.catalogoXtream(accion: accion, extra: [clave: titulo.id])
+            } else if let creds = leerCredenciales() {
+                json = try await ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: accion, extra: [clave: titulo.id])
+            } else {
+                return titulo
+            }
+            return LecturaCatalogo.ficha(json, sobre: titulo)
+        } catch {
+            return titulo
         }
     }
 

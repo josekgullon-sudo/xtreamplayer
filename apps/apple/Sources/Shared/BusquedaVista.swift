@@ -3,11 +3,46 @@ import SwiftUI
 struct BusquedaVista: View {
     @EnvironmentObject private var sesion: SesionApp
     @State private var consulta = ""
+    @FocusState private var foco: Bool
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                if consulta.isEmpty {
+                // El campo va en la propia pantalla. `.searchable` dentro de
+                // una barra de pestañas propia lo deja debajo de la cápsula
+                // o no lo pinta: en la compilación 13 Buscar no tenía dónde
+                // escribir.
+                HStack(spacing: 10) {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundStyle(Tema.textoDim)
+                    TextField(String(localized: "buscar.pista"), text: $consulta)
+                        .focused($foco)
+                        #if os(iOS)
+                        .textInputAutocapitalization(.never)
+                        #endif
+                        .autocorrectionDisabled()
+                        .submitLabel(.search)
+                    if !consulta.isEmpty {
+                        Button {
+                            consulta = ""
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(Tema.textoDim)
+                        }
+                        .accessibilityLabel(String(localized: "comun.cerrar"))
+                    }
+                }
+                .padding(14)
+                .background(Tema.elevado)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .stroke(Tema.borde, lineWidth: 1)
+                )
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+
+                if consulta.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     EstadoVacio(
                         icono: "magnifyingglass",
                         titulo: String(localized: "buscar.vacioTitulo"),
@@ -64,10 +99,11 @@ struct BusquedaVista: View {
         }
         .fondoApp()
         .navigationTitle(String(localized: "pestana.buscar"))
-        .searchable(text: $consulta, prompt: String(localized: "buscar.pista"))
         .onAppear {
             if VistaPrevia.activa && VistaPrevia.pantalla == "buscar" {
                 consulta = "Marea"
+            } else if VistaPrevia.activa && VistaPrevia.pantalla == "buscarVacio" {
+                consulta = ""
             }
         }
     }
@@ -93,19 +129,23 @@ struct BusquedaVista: View {
         }
     }
 
+    private var aguja: String {
+        consulta.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     private var canales: [Canal] {
-        guard !consulta.isEmpty else { return [] }
-        return sesion.canales.filter { $0.nombre.localizedCaseInsensitiveContains(consulta) }
+        guard !aguja.isEmpty else { return [] }
+        return sesion.canales.filter { $0.nombre.localizedCaseInsensitiveContains(aguja) }
     }
 
     private var peliculas: [Titulo] {
-        guard !consulta.isEmpty else { return [] }
-        return sesion.peliculas.filter { $0.nombre.localizedCaseInsensitiveContains(consulta) }
+        guard !aguja.isEmpty else { return [] }
+        return sesion.peliculas.filter { $0.nombre.localizedCaseInsensitiveContains(aguja) }
     }
 
     private var series: [Titulo] {
-        guard !consulta.isEmpty else { return [] }
-        return sesion.series.filter { $0.nombre.localizedCaseInsensitiveContains(consulta) }
+        guard !aguja.isEmpty else { return [] }
+        return sesion.series.filter { $0.nombre.localizedCaseInsensitiveContains(aguja) }
     }
 }
 
