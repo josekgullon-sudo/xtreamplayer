@@ -105,7 +105,7 @@ sqlite3 /data/xtreamplayer.db \
 
 1. [Google Search Console](https://search.google.com/search-console) → añade la propiedad de dominio y verifica con el registro TXT del DNS.
 2. Envía el sitemap: `https://tudominio.com/sitemap.xml`.
-3. Analítica: [Plausible](https://plausible.io) (de pago, sin cookies, sin banner) o Google Analytics 4 (gratis, exige banner de consentimiento).
+3. Analítica: [Plausible](https://plausible.io) (de pago, sin cookies, sin banner) o Google Analytics 4 (gratis, exige banner de consentimiento). El identificador de producción es `G-LY50031LCE`. La etiqueta solo se pinta cuando el visitante llega por `totalplayer.app`; localhost, las pruebas y cualquier preview quedan fuera. `www.totalplayer.app` redirige al apex con 308. Tras publicar, en Search Console envía `https://totalplayer.app/sitemap.xml`. IndexNow usa la clave pública `e8f7ee3a8f239ab674f1a9112e8ca5cb` (fichero `https://totalplayer.app/e8f7ee3a8f239ab674f1a9112e8ca5cb.txt`).
 
 ### 5. AdSense
 

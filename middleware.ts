@@ -16,6 +16,11 @@ import { NextRequest, NextResponse } from "next/server";
  * no contesta. Primero se comprueba que el dominio responde; después se
  * enciende esto.
  *
+ * El `www` es distinto: totalplayer.app ya contesta, y www.totalplayer.app
+ * servía el mismo HTML con 200. El canonical apunta al apex, pero Google
+ * sigue viendo dos sitios. Esa redirección no espera a la variable: el
+ * destino ya está vivo.
+ *
  * Lo que nunca se redirige:
  *   /api      Stripe no sigue redirecciones en sus avisos, y un webhook
  *             redirigido es un cobro que no se entera de nada.
@@ -23,7 +28,30 @@ import { NextRequest, NextResponse } from "next/server";
  *             las comprobaciones de salud del propio Railway.
  *   POST y compañía  Solo se redirige lo que se puede repetir sin efectos.
  */
+
+function hostSinPuerto(host: string): string {
+  return host.trim().toLowerCase().replace(/:\d+$/, "");
+}
+
+function redirigirA(req: NextRequest, destino: URL) {
+  const url = new URL(req.url);
+  url.protocol = destino.protocol;
+  url.host = destino.host;
+  url.port = destino.port;
+  // 308: el navegador se lo queda, y el método y el cuerpo no cambian
+  return NextResponse.redirect(url, 308);
+}
+
 export function middleware(req: NextRequest) {
+  const host = req.headers.get("host") || "";
+  const hostLimpio = hostSinPuerto(host);
+
+  if (req.method === "GET" || req.method === "HEAD") {
+    if (hostLimpio === "www.totalplayer.app") {
+      return redirigirA(req, new URL("https://totalplayer.app"));
+    }
+  }
+
   if (process.env.REDIRECT_TO_CANONICAL !== "1") return NextResponse.next();
 
   const canonico = (process.env.NEXT_PUBLIC_SITE_URL || "").trim();
@@ -36,7 +64,6 @@ export function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  const host = req.headers.get("host") || "";
   if (!host || host === destino.host) return NextResponse.next();
   // Por aquí entra Railway a comprobar que la aplicación está viva
   if (/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host) || host.endsWith(".internal")) {
@@ -44,12 +71,7 @@ export function middleware(req: NextRequest) {
   }
   if (req.method !== "GET" && req.method !== "HEAD") return NextResponse.next();
 
-  const url = new URL(req.url);
-  url.protocol = destino.protocol;
-  url.host = destino.host;
-  url.port = destino.port;
-  // 308: el navegador se lo queda, y el método y el cuerpo no cambian
-  return NextResponse.redirect(url, 308);
+  return redirigirA(req, destino);
 }
 
 export const config = {

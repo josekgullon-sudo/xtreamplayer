@@ -72,6 +72,15 @@ function pedir(ruta, host, metodo = "GET") {
   r = await pedir("/precios", CANONICO);
   check("En el dominio propio no hay redirección ninguna", r.status === 200, String(r.status));
 
+  /* www servía el mismo HTML con 200. El canonical ya apuntaba al apex, pero
+     Google seguía viendo dos sitios. */
+  r = await pedir("/guias/lista-m3u", "www.totalplayer.app");
+  check("www manda al apex",
+    r.status === 308 && r.destino.startsWith(`https://${CANONICO}/guias/lista-m3u`),
+    `${r.status} → ${r.destino}`);
+  r = await pedir("/api/auth/me", "www.totalplayer.app");
+  check("Y la API en www no se redirige", r.status !== 308, String(r.status));
+
   console.log(`\n${results.filter(Boolean).length}/${results.length} pruebas del dominio único OK`);
   process.exit(results.every(Boolean) ? 0 : 1);
 })().catch((e) => { console.log("FATAL", String(e).slice(0, 300)); process.exit(1); });

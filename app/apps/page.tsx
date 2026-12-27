@@ -66,7 +66,7 @@ export default function AppsPage() {
                 <a className="btn btn-primary btn-sm" href="/apk/tv">
                   <Icon name="bajar" size={16} /> Descargar el APK
                 </a>
-                <Link href="/apps/androidtv" className="app-card-mas">
+                <Link href="/guias/android-tv-fire-tv" className="app-card-mas">
                   Cómo instalarla <Icon name="external" size={14} />
                 </Link>
               </div>
@@ -89,6 +89,11 @@ export default function AppsPage() {
                 mando funciona igual.
               </p>
               <span className="app-card-mas app-card-pronto">Aplicación: pendiente de publicar en sus tiendas</span>
+              <p className="app-card-teclear">
+                <Link href="/guias/samsung">Guía para Samsung</Link>
+                {" · "}
+                <Link href="/guias/lg">Guía para LG</Link>
+              </p>
             </Aparece>
 
             <Aparece className="feature-card app-card" retraso={140} etiqueta="div">
@@ -149,6 +154,8 @@ export default function AppsPage() {
               </div>
               <p className="app-card-teclear">
                 Mac y Linux, desde el navegador · <a href="/exe?msi">instalador MSI</a> para empresas
+                {" · "}
+                <Link href="/guias/windows">Guía de Windows</Link>
               </p>
             </Aparece>
           </div>

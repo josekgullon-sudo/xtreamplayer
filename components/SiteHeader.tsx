@@ -251,6 +251,7 @@ const ENLACES: {
   sub?: { href: string; texto: string; pie: string; icono: IconName }[];
 }[] = [
   { href: "/funciones", texto: "Funciones" },
+  { href: "/guias", texto: "Guías" },
   { href: "/precios", texto: "Precios" },
   {
     href: "/apps",

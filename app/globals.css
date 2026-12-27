@@ -6000,7 +6000,7 @@ select.input { appearance: none; cursor: pointer; }
 .nav-boton {
   display: none;
   align-items: center; justify-content: center;
-  width: 38px; height: 38px; flex-shrink: 0;
+  width: 44px; height: 44px; flex-shrink: 0;
   border-radius: var(--radius); border: 1px solid var(--hairline);
   background: var(--bg-elev); color: var(--text-dim); cursor: pointer;
 }
@@ -7145,6 +7145,29 @@ main.home .home-b2b .btn-ghost:hover:not(:disabled) {
   border-color: rgba(255, 255, 255, 0.5);
 }
 
+main.home .home-guias { background: #ffffff; }
+main.home .home-guias-rejilla {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 28px;
+}
+main.home .home-guia {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 44px;
+  padding: 18px 18px 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  color: #0f172a;
+  text-decoration: none;
+}
+main.home .home-guia:hover { background: #ffffff; border-color: #cbd5e1; text-decoration: none; }
+main.home .home-guia b { font-size: 16px; color: #0f172a; }
+main.home .home-guia span { font-size: 14px; line-height: 1.45; color: #475569; }
+
 main.home #descargas { background: #f5f6fa; }
 main.home .home-descarga {
   background: #ffffff;
@@ -7220,4 +7243,79 @@ body:has(main.home) .footer-note { color: #475569 !important; }
     overflow-x: visible;
     justify-content: center;
   }
+  main.home .home-guias-rejilla { grid-template-columns: 1fr; }
+}
+
+@media (min-width: 761px) and (max-width: 980px) {
+  main.home .home-guias-rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ---- Guías públicas: lectura, no escaparate ---- */
+.guia-caja { max-width: 760px; }
+.guia-miga {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  font-size: 13.5px; color: var(--text-faint); margin-bottom: 18px;
+}
+.guia-miga a { color: var(--text-dim); }
+.guia-titulo {
+  font-size: clamp(28px, 4.4vw, 42px);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  margin: 0 0 14px;
+  text-align: left;
+}
+.guia-entradilla, .guia-aviso, .guia-nota, .guia-pie-indice {
+  color: var(--text-dim);
+  font-size: 16.5px;
+  line-height: 1.6;
+}
+.guia-aviso {
+  margin: 18px 0 28px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+  font-size: 14.5px;
+}
+.guia-captura { margin: 0 0 32px; }
+.guia-captura img {
+  display: block; width: 100%; height: auto;
+  border-radius: 14px; border: 1px solid var(--border);
+  background: #0b0c10;
+}
+.guia-pasos { list-style: none; padding: 0; margin: 0 0 28px; display: grid; gap: 16px; }
+.guia-pasos li {
+  display: grid; grid-template-columns: 40px 1fr; gap: 14px;
+  padding: 16px; border: 1px solid var(--border); border-radius: 14px;
+  background: var(--bg-elev);
+}
+.guia-paso-n {
+  width: 40px; height: 40px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--accent-tint); color: var(--accent-bright); font-weight: 700;
+}
+.guia-pasos h2 { font-size: 18px; margin: 0 0 6px; }
+.guia-pasos p { margin: 0; color: var(--text-dim); line-height: 1.55; }
+.guia-faq, .guia-sigue { margin-top: 36px; }
+.guia-faq h2, .guia-sigue h2 { font-size: 22px; margin-bottom: 14px; }
+.guia-sigue ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.guia-sigue a {
+  display: flex; align-items: center; min-height: 44px;
+  padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--bg-elev); color: var(--text);
+}
+.guia-sigue a:hover { border-color: var(--border-strong); text-decoration: none; }
+.guia-indice { list-style: none; padding: 0; margin: 28px 0; display: grid; gap: 12px; }
+.guia-indice a {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 16px 18px; min-height: 44px;
+  border: 1px solid var(--border); border-radius: 14px;
+  background: var(--bg-elev); color: var(--text); text-decoration: none;
+}
+.guia-indice a:hover { border-color: var(--border-strong); }
+.guia-indice span { color: var(--text-dim); font-size: 14.5px; line-height: 1.45; }
+.guia-nota { margin: 8px 0 0; }
+
+@media (max-width: 560px) {
+  .guia-pasos li { grid-template-columns: 1fr; }
 }

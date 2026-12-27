@@ -164,6 +164,8 @@ export default function EscaparateCapturas() {
                   playsInline
                   poster="/capturas/inicio-web.webp"
                   preload="metadata"
+                  width={1440}
+                  height={900}
                   aria-label={actual.alt}
                 >
                   <source src="/capturas/demo-app.mp4" type="video/mp4" />

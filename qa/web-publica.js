@@ -1,6 +1,35 @@
 // La web que ve quien todavía no es cliente: precios, proveedores y ayuda.
 const { chromium, ejecutable } = require("./navegador");
+const http = require("http");
 const BASE = process.env.QA_BASE || "http://localhost:3101";
+
+/* fetch no deja poner Host —está en la lista de cabeceras prohibidas— y
+   aquí hace falta para fingir que la petición llega por el dominio público. */
+function pedirConHost(ruta, host) {
+  const url = new URL(BASE + ruta);
+  return new Promise((resolve, reject) => {
+    const req = http.request(
+      {
+        hostname: url.hostname,
+        port: url.port || 80,
+        path: url.pathname + url.search,
+        method: "GET",
+        headers: { Host: host },
+      },
+      (res) => {
+        const trozos = [];
+        res.on("data", (c) => trozos.push(c));
+        res.on("end", () => resolve({
+          status: res.statusCode,
+          destino: res.headers.location || "",
+          html: Buffer.concat(trozos).toString("utf8"),
+        }));
+      }
+    );
+    req.on("error", reject);
+    req.end();
+  });
+}
 const results = [];
 const check = (n, ok, d = "") => { results.push(ok); console.log(`${ok ? "✅" : "❌"} ${n}${d ? " — " + d : ""}`); };
 
@@ -183,15 +212,54 @@ const check = (n, ok, d = "") => { results.push(ok); console.log(`${ok ? "✅" :
     (await p.locator(".faq-item:has-text('canales')").innerText()).includes("No"),
     "");
 
-  /* La etiqueta tiene que salir en el HTML aunque nadie haya puesto la
-     variable de entorno: si solo viviera en el código y no en la página,
-     producción se quedaría sin medir y nadie se enteraría. */
+  /* En localhost la etiqueta NO puede salir: las pruebas y el desarrollo
+     eran justamente el tráfico que llenaba Analytics. El identificador se
+     conserva para producción; eso se comprueba pidiendo la misma página
+     con el Host del dominio público. */
   for (const ruta of ["/", "/player", "/acceso"]) {
     const html = await (await fetch(BASE + ruta)).text();
-    check(`La etiqueta de Analytics está en ${ruta}`,
-      html.includes("G-LY50031LCE") && html.includes("googletagmanager.com/gtag/js"),
-      html.includes("G-LY50031LCE") ? "identificador presente" : "el HTML no trae G-LY50031LCE");
+    check(`En localhost no se mide Analytics en ${ruta}`,
+      !html.includes("G-LY50031LCE") && !html.includes("googletagmanager.com/gtag/js"),
+      html.includes("G-LY50031LCE") ? "la etiqueta se ha colado en local" : "sin etiqueta");
   }
+  const htmlProd = (await pedirConHost("/", "totalplayer.app")).html;
+  check("En totalplayer.app sí está el identificador de siempre",
+    htmlProd.includes("G-LY50031LCE") && htmlProd.includes("googletagmanager.com/gtag/js"),
+    htmlProd.includes("G-LY50031LCE") ? "identificador presente" : "producción se quedaría sin medir");
+  const www = await pedirConHost("/faq", "www.totalplayer.app");
+  check("www redirige al apex, que es el canonical",
+    www.status === 308 && www.destino.startsWith("https://totalplayer.app/faq"),
+    `${www.status} → ${www.destino}`);
+  const htmlPreview = (await pedirConHost("/", "preview.example")).html;
+  check("Un preview no manda visitas a Analytics",
+    !htmlPreview.includes("G-LY50031LCE"),
+    htmlPreview.includes("G-LY50031LCE") ? "el preview mide" : "preview excluido");
+
+  const robots = await (await fetch(BASE + "/robots.txt")).text();
+  check("robots.txt apunta al sitemap", robots.includes("sitemap.xml"));
+  check("Y deja fuera el panel y la administración",
+    robots.includes("/admin") && robots.includes("/panel") && robots.includes("/api/"));
+  const mapa = await (await fetch(BASE + "/sitemap.xml")).text();
+  check("El sitemap incluye las guías nuevas",
+    mapa.includes("/guias/lista-m3u") && mapa.includes("/guias/xtream") && mapa.includes("/guias/windows"));
+  /* `/proveedores/registro` contiene «/registro»: hay que mirar la URL
+     entera, no un trozo, o el alta de proveedor haría fallar esto. */
+  check("Y no incluye el login ni el registro de usuario",
+    !/<loc>\s*https:\/\/totalplayer\.app\/login\s*<\/loc>/.test(mapa)
+      && !/<loc>\s*https:\/\/totalplayer\.app\/registro\s*<\/loc>/.test(mapa));
+  const clave = await fetch(BASE + "/e8f7ee3a8f239ab674f1a9112e8ca5cb.txt");
+  check("La clave pública de IndexNow se sirve",
+    clave.status === 200 && (await clave.text()).trim() === "e8f7ee3a8f239ab674f1a9112e8ca5cb");
+
+  await p.goto(BASE + "/guias", { waitUntil: "networkidle" });
+  check("El índice de guías lista las seis", (await p.locator(".guia-indice a").count()) === 6);
+  await p.goto(BASE + "/guias/lista-m3u", { waitUntil: "networkidle" });
+  check("La guía M3U explica el alta de lista",
+    (await p.locator("main").innerText()).includes("Añadir lista"));
+  check("Y deja claro que no hay contenido",
+    /no incluye/i.test(await p.locator("main").innerText()));
+  check("La guía M3U no desborda en escritorio",
+    (await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) === 0);
 
   // --- Que se llegue desde el menú ---
   await p.goto(BASE + "/", { waitUntil: "networkidle" });
@@ -260,7 +328,7 @@ const check = (n, ok, d = "") => { results.push(ok); console.log(`${ok ? "✅" :
     demo.status === 200 && (demo.headers.get("content-type") || "").includes("video"),
     `${demo.status} ${demo.headers.get("content-type") || ""}`);
 
-  for (const [texto, ruta] of [["Precios", "/precios"], ["Aplicaciones", "/apps"], ["Para proveedores", "/proveedores"], ["Ayuda", "/faq"]]) {
+  for (const [texto, ruta] of [["Guías", "/guias"], ["Precios", "/precios"], ["Aplicaciones", "/apps"], ["Para proveedores", "/proveedores"], ["Ayuda", "/faq"]]) {
     await p.locator(`.nav-links a:has-text("${texto}")`).click();
     await p.waitForURL(`**${ruta}`, { timeout: 10000 });
     check(`Desde el menú se llega a ${texto}`, true);

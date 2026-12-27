@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   description:
     "Regístrate gratis en TOTALplayer y sincroniza tus listas M3U y Xtream Codes en todos tus dispositivos.",
   alternates: { canonical: "/registro" },
+  robots: { index: false, follow: true },
 };
 
 export default function RegisterPage() {

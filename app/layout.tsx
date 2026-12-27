@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import Script from "next/script";
 import "./globals.css";
 import TvModeProvider from "@/components/TvModeProvider";
 import TvHint from "@/components/TvHint";
 import { SITE_NAME, SITE_URL, SITE_DESCRIPTION, ADSENSE_CLIENT, GA_MEASUREMENT_ID } from "@/lib/site";
+import { debeMedirEnHost, hostDePeticion } from "@/lib/analitica";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -30,6 +32,7 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     url: SITE_URL,
     locale: "es_ES",
+    images: [{ url: "/capturas/inicio-web.webp", width: 1440, height: 900, alt: "TOTALplayer en el navegador" }],
   },
   twitter: {
     card: "summary_large_image",
@@ -69,24 +72,50 @@ const GA_ID = /^G-[A-Z0-9]+$/.test(GA_MEASUREMENT_ID) ? GA_MEASUREMENT_ID : "";
 
 const JSON_LD = {
   "@context": "https://schema.org",
-  "@type": "WebApplication",
-  name: SITE_NAME,
-  url: SITE_URL,
-  applicationCategory: "MultimediaApplication",
-  operatingSystem: "Web",
-  description: SITE_DESCRIPTION,
-  offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
-  featureList: [
-    "Reproducción de listas M3U y M3U8",
-    "Compatible con Xtream Codes API",
-    "TV en directo, películas y series",
-    "EPG (guía de programación)",
-    "Favoritos y búsqueda instantánea",
-    "Sin instalación, funciona en el navegador",
+  "@graph": [
+    {
+      "@type": "Organization",
+      name: SITE_NAME,
+      url: SITE_URL,
+      logo: `${SITE_URL}/icono-512.png`,
+    },
+    {
+      "@type": "WebSite",
+      name: SITE_NAME,
+      url: SITE_URL,
+      inLanguage: "es",
+      description: SITE_DESCRIPTION,
+      publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
+    },
+    {
+      "@type": "WebApplication",
+      name: SITE_NAME,
+      url: SITE_URL,
+      applicationCategory: "MultimediaApplication",
+      operatingSystem: "Web",
+      description: SITE_DESCRIPTION,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
+      featureList: [
+        "Reproducción de listas M3U y M3U8",
+        "Compatible con Xtream Codes API",
+        "TV en directo, películas y series",
+        "EPG (guía de programación)",
+        "Favoritos y búsqueda instantánea",
+        "Sin instalación, funciona en el navegador",
+      ],
+    },
   ],
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  /*
+   * La etiqueta no se pinta si esta petición no viene del dominio público.
+   * El layout es de servidor: el HTML de localhost, de un preview o de las
+   * pruebas sale sin gtag, y Google no llega a enterarse de esas visitas.
+   * El identificador se conserva: en totalplayer.app se mide igual que antes.
+   */
+  const medir = Boolean(GA_ID) && debeMedirEnHost(hostDePeticion(await headers()));
+
   return (
     <html lang="es">
       <body>
@@ -102,7 +131,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             strategy="afterInteractive"
           />
         ) : null}
-        {GA_ID ? (
+        {medir ? (
           <>
             {/* afterInteractive: la página se pinta primero y la medida
                 llega después. Cargarla antes retrasaba el primer golpe de

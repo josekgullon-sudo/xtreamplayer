@@ -10,7 +10,7 @@ const check = (n, ok, d = "") => {
 };
 
 const ANCHOS = [360, 390, 414, 560, 768, 900, 1024, 1280, 1440, 1920];
-const PAGINAS = ["/", "/precios", "/acceso", "/faq", "/player", "/proveedores"];
+const PAGINAS = ["/", "/precios", "/acceso", "/faq", "/player", "/proveedores", "/guias", "/guias/lista-m3u"];
 
 async function call(path, opts = {}, cookie = "") {
   const res = await fetch(BASE + path, {

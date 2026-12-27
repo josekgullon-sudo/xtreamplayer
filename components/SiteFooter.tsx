@@ -17,6 +17,9 @@ export default function SiteFooter() {
             <h4>Producto</h4>
             <Link href="/player">Reproductor web</Link>
             <Link href="/apps">Aplicaciones</Link>
+            <Link href="/guias">Guías</Link>
+            <Link href="/guias/lista-m3u">Lista M3U</Link>
+            <Link href="/guias/xtream">Xtream Codes</Link>
             <Link href="/precios">Planes y precios</Link>
             <Link href="/faq">Preguntas frecuentes</Link>
           </div>
