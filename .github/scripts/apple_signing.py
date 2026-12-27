@@ -12,6 +12,7 @@ import base64
 import json
 import os
 import plistlib
+import shlex
 import subprocess
 import sys
 import time
@@ -477,7 +478,11 @@ def main() -> None:
     exportar_entorno(valores)
     # GITHUB_ENV no lo ve el paso que llama al script. Este fichero sí.
     env_local = temporal / f"firma-{sys.argv[1]}.env"
-    env_local.write_text("".join(f"{k}={v}\n" for k, v in valores.items()))
+    # El paso lo carga con «source». PROFILE_NAME lleva espacios
+    # («TotalPlayer CI iOS AppStore») y sin comillas bash ejecutaba «CI»
+    # como orden (testflight-ios-11). GITHUB_ENV no se entrecomilla porque
+    # GitHub no interpreta el valor.
+    env_local.write_text("".join(f"{k}={shlex.quote(v)}\n" for k, v in valores.items()))
     os.chmod(env_local, 0o600)
     print(f"Firma lista para {bundle}.", flush=True)
 
