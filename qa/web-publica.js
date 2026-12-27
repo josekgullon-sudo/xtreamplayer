@@ -242,8 +242,11 @@ const check = (n, ok, d = "") => { results.push(ok); console.log(`${ok ? "✅" :
   const mapa = await (await fetch(BASE + "/sitemap.xml")).text();
   check("El sitemap incluye las guías nuevas",
     mapa.includes("/guias/lista-m3u") && mapa.includes("/guias/xtream") && mapa.includes("/guias/windows"));
-  check("Y no incluye el login ni el registro",
-    !mapa.includes("/login") && !mapa.includes("/registro"));
+  /* `/proveedores/registro` contiene «/registro»: hay que mirar la URL
+     entera, no un trozo, o el alta de proveedor haría fallar esto. */
+  check("Y no incluye el login ni el registro de usuario",
+    !/<loc>\s*https:\/\/totalplayer\.app\/login\s*<\/loc>/.test(mapa)
+      && !/<loc>\s*https:\/\/totalplayer\.app\/registro\s*<\/loc>/.test(mapa));
   const clave = await fetch(BASE + "/e8f7ee3a8f239ab674f1a9112e8ca5cb.txt");
   check("La clave pública de IndexNow se sirve",
     clave.status === 200 && (await clave.text()).trim() === "e8f7ee3a8f239ab674f1a9112e8ca5cb");
