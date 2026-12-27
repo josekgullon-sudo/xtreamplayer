@@ -56,7 +56,9 @@ struct FichaPeliculaVista: View {
                 .padding(.horizontal, 20)
                 similares
                 CreditoTmdb(visible: sesion.hayTmdb || !actual.fondo.isEmpty || !gente.isEmpty)
-                    .padding(.bottom, 40)
+                // El último bloque no puede quedar pegado al indicador de
+                // inicio: sin este hueco el crédito de TMDB se corta.
+                Color.clear.frame(height: 110)
             }
         }
         .fondoApp()
@@ -64,6 +66,8 @@ struct FichaPeliculaVista: View {
             ficha = await sesion.ficha(de: titulo)
             gente = await sesion.reparto(de: ficha ?? titulo)
         }
+        .onAppear { sesion.entrarEnFicha() }
+        .onDisappear { sesion.salirDeFicha() }
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -216,7 +220,9 @@ struct FichaSerieVista: View {
                 .padding(.horizontal, 20)
                 similaresSerie
                 CreditoTmdb(visible: sesion.hayTmdb || !actual.fondo.isEmpty || !gente.isEmpty)
-                Color.clear.frame(height: 24)
+                // Mismo hueco que en cine: el crédito y el último episodio
+                // tienen que poder leerse enteros al final del scroll.
+                Color.clear.frame(height: 110)
             }
         }
         .fondoApp()
@@ -228,6 +234,8 @@ struct FichaSerieVista: View {
             temporada = episodios.first?.temporada ?? 1
             cargando = false
         }
+        .onAppear { sesion.entrarEnFicha() }
+        .onDisappear { sesion.salirDeFicha() }
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -279,7 +287,8 @@ struct CabeceraFicha: View {
             ArteRemoto(
                 url: titulo.fondo.isEmpty ? titulo.cartel : titulo.fondo,
                 titulo: titulo.nombre,
-                simbolo: simbolo
+                simbolo: simbolo,
+                muestraLeyenda: false
             )
             .frame(height: titulo.fondo.isEmpty ? 280 : 320)
             .frame(maxWidth: .infinity)

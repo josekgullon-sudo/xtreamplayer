@@ -133,10 +133,14 @@ struct ArteRemoto: View {
     var titulo: String
     var simbolo: String = "film"
     var relleno: Bool = true
+    /// En el héroe y en la cabecera de ficha el título ya va encima. Si la
+    /// reserva también lo pinta, en la vista previa —sin carátula— se leen
+    /// dos veces y el icono atraviesa la sinopsis.
+    var muestraLeyenda: Bool = true
 
     var body: some View {
         ZStack {
-            ReservaArte(titulo: titulo, simbolo: simbolo)
+            ReservaArte(titulo: titulo, simbolo: simbolo, muestraLeyenda: muestraLeyenda)
             if let destino = URL(string: url), !url.isEmpty {
                 AsyncImage(url: destino) { fase in
                     switch fase {
@@ -156,6 +160,7 @@ struct ArteRemoto: View {
 struct ReservaArte: View {
     let titulo: String
     var simbolo: String = "film"
+    var muestraLeyenda: Bool = true
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
@@ -164,15 +169,17 @@ struct ReservaArte: View {
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
-            Image(systemName: simbolo)
-                .font(.title)
-                .foregroundStyle(.white.opacity(0.28))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            Text(titulo)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.white)
-                .lineLimit(3)
-                .padding(8)
+            if muestraLeyenda {
+                Image(systemName: simbolo)
+                    .font(.title)
+                    .foregroundStyle(.white.opacity(0.28))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Text(titulo)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .lineLimit(3)
+                    .padding(8)
+            }
         }
     }
 

@@ -23,6 +23,15 @@ final class SesionApp: ObservableObject {
     /// o si todavía no ha llegado: la pantalla pinta lo del panel mientras.
     @Published var metaPorLlave: [String: MetaTitulo] = [:]
     @Published var hayTmdb = false
+    /// Cuántas fichas hay apiladas. La cápsula de pestañas se oculta mientras
+    /// haya alguna: si no, tapa el reparto y el primer episodio.
+    @Published var fichasAbiertas = 0
+
+    var ocultarPestanas: Bool { fichasAbiertas > 0 }
+
+    func entrarEnFicha() { fichasAbiertas += 1 }
+
+    func salirDeFicha() { fichasAbiertas = max(0, fichasAbiertas - 1) }
 
     private let claveFavoritos = "favoritos.v1"
     private let claveOrigen = "origen.v1"

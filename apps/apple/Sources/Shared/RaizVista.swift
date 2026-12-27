@@ -70,7 +70,9 @@ struct PrincipalVista: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            CapsulaPestanas(pestana: $pestana)
+            if !sesion.ocultarPestanas {
+                CapsulaPestanas(pestana: $pestana)
+            }
         }
         .sheet(isPresented: $ajustes) {
             NavigationStack { AjustesVista() }
@@ -81,7 +83,7 @@ struct PrincipalVista: View {
             case "directo": pestana = .directo
             case "cine", "fichaPeli": pestana = .cine
             case "series", "fichaSerie": pestana = .series
-            case "buscar": pestana = .buscar
+            case "buscar", "buscarVacio": pestana = .buscar
             case "ajustes": ajustes = true
             default: pestana = .inicio
             }

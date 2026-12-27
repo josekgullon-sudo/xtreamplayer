@@ -124,7 +124,11 @@ struct HeroeInicio: View {
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            ArteRemoto(url: titulo.fondo.isEmpty ? titulo.cartel : titulo.fondo, titulo: titulo.nombre)
+            ArteRemoto(
+                url: titulo.fondo.isEmpty ? titulo.cartel : titulo.fondo,
+                titulo: titulo.nombre,
+                muestraLeyenda: false
+            )
                 .frame(height: titulo.fondo.isEmpty ? 220 : 260)
                 .frame(maxWidth: .infinity)
                 .clipped()
