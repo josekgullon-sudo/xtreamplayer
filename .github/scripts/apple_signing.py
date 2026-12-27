@@ -122,19 +122,58 @@ def listar(ruta: str) -> list[dict]:
     return salida
 
 
+
+def es_certificado_ci(certificado: dict) -> bool:
+    atributos = certificado.get("attributes") or {}
+    texto = " ".join(
+        str(atributos.get(clave) or "")
+        for clave in ("name", "displayName", "commonName")
+    )
+    return "TotalPlayer CI" in texto
+
+
+def certificado_a_pem(origen: Path, destino: Path) -> None:
+    """App Store Connect devuelve certificateContent en DER.
+
+    El LibreSSL de /usr/bin/openssl solo acepta PEM en `pkcs12 -export` y,
+    si recibe DER, sale con «unable to load certificates». OpenSSL 3 sí
+    acepta DER, pero no se usa aquí porque su PKCS#12 no lo abre el llavero.
+    """
+    datos = origen.read_bytes()
+    if datos.lstrip().startswith(b"-----BEGIN"):
+        destino.write_bytes(datos)
+        return
+    pem = correr(openssl_p12() + ["x509", "-inform", "DER", "-in", str(origen), "-outform", "PEM"])
+    destino.write_bytes(pem)
+
+
 def preparar_certificado(temporal: Path) -> str:
     marcador = temporal / "certificado-ci.json"
     if marcador.exists():
         return json.loads(marcador.read_text())["id"]
 
     certificados = listar("/certificates?filter[certificateType]=DISTRIBUTION&limit=200")
-    # El tope de Apple es 3. Si ya hay 2, se borra el más antiguo para que
-    # el nuevo quepa. El que creamos ahora no se borra al acabar el trabajo.
+    # El tope de Apple es 3. Si ya hay 2, hay que hacer sitio al nuevo.
+    # Solo se revocan certificados nacidos de este flujo: su CSR lleva
+    # CN=TotalPlayer CI y su clave privada murió con el runner, así que no
+    # sirven para nada. Un certificado creado a mano por José Carlos no se
+    # toca aunque sea el más antiguo.
     if len(certificados) >= 2:
-        certificados.sort(key=lambda c: (c.get("attributes") or {}).get("expirationDate") or "")
-        viejo = certificados[0]["id"]
-        print(f"Hay {len(certificados)} certificados de distribución. Se borra el más antiguo.", flush=True)
-        pedir("DELETE", f"/certificates/{viejo}")
+        propios = [c for c in certificados if es_certificado_ci(c)]
+        if propios:
+            propios.sort(key=lambda c: (c.get("attributes") or {}).get("expirationDate") or "")
+            print(
+                f"Hay {len(certificados)} certificados de distribución. "
+                "Se borra el más antiguo creado por este flujo.",
+                flush=True,
+            )
+            pedir("DELETE", f"/certificates/{propios[0]['id']}")
+        else:
+            print(
+                f"Hay {len(certificados)} certificados de distribución y ninguno es de este flujo. "
+                "No se revoca ninguno ajeno.",
+                flush=True,
+            )
 
     clave = temporal / "distribucion.key"
     csr = temporal / "distribucion.csr"
@@ -175,10 +214,13 @@ def importar_identidad(temporal: Path) -> str:
         with urllib.request.urlopen(WWDR, timeout=60) as respuesta:
             wwdr.write_bytes(respuesta.read())
 
+    cer_pem = temporal / "distribucion.pem"
+    certificado_a_pem(cer, cer_pem)
+
     orden_p12 = openssl_p12() + [
         "pkcs12", "-export",
         "-inkey", str(clave),
-        "-in", str(cer),
+        "-in", str(cer_pem),
         "-out", str(p12),
         "-passout", "pass:totalplayer-ci",
     ]
