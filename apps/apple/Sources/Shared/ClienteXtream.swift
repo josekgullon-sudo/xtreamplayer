@@ -95,11 +95,39 @@ enum LecturaCatalogo {
         if !genero.isEmpty { copia.generos = genero }
         let nota = texto(info["rating"])
         if !nota.isEmpty { copia.nota = nota }
-        let anio = texto(info["year"]).isEmpty ? String(texto(info["releasedate"]).prefix(4)) : texto(info["year"])
+        let anio = anioDe(info)
         if !anio.isEmpty { copia.anio = anio }
-        let cartel = texto(info["movie_image"]).isEmpty ? texto(info["cover"]) : texto(info["movie_image"])
+        let cartel = primero(texto(info["movie_image"]), texto(info["cover_big"]), texto(info["cover"]))
         if copia.cartel.isEmpty, !cartel.isEmpty { copia.cartel = cartel }
+        let elenco = primero(texto(info["cast"]), texto(info["actors"]))
+        if !elenco.isEmpty { copia.reparto = elenco }
+        let duracion = duracionDe(texto(info["duration"]), segundos: texto(info["duration_secs"]))
+        if !duracion.isEmpty { copia.duracion = duracion }
+        let porEpisodio = duracionDe(texto(info["episode_run_time"]), segundos: "")
+        if copia.duracion.isEmpty, !porEpisodio.isEmpty {
+            copia.duracion = porEpisodio.replacingOccurrences(of: " min", with: " min/ep")
+        }
+        let director = texto(info["director"])
+        if !director.isEmpty { copia.director = director }
         return copia
+    }
+
+    /// «112 min», de lo que mande el panel. El reloj «01:52:00» se pasa a
+    /// minutos, igual que en Android y en la web.
+    static func duracionDe(_ bruto: String, segundos: String) -> String {
+        let t = bruto.trimmingCharacters(in: .whitespacesAndNewlines)
+        if t.range(of: #"^\d+:\d{2}:\d{2}$"#, options: .regularExpression) != nil {
+            let partes = t.split(separator: ":").compactMap { Int($0) }
+            if partes.count == 3 {
+                let min = partes[0] * 60 + partes[1]
+                return min > 0 ? "\(min) min" : ""
+            }
+        }
+        if let n = Int(t), n > 0 { return "\(n) min" }
+        if let s = Int(segundos.trimmingCharacters(in: .whitespacesAndNewlines)), s >= 60 {
+            return "\(Int((Double(s) / 60.0).rounded())) min"
+        }
+        return ""
     }
 
     static func canales(_ json: Any) -> [Canal] {
@@ -121,18 +149,20 @@ enum LecturaCatalogo {
         filas(json).compactMap { fila in
             let id = clase == .serie ? texto(fila["series_id"]) : texto(fila["stream_id"])
             guard !id.isEmpty else { return nil }
+            let alta = Double(texto(fila["added"])) ?? Double(texto(fila["last_modified"])) ?? 0
             return Titulo(
                 id: id,
                 nombre: texto(fila["name"]),
-                cartel: texto(fila["stream_icon"]).isEmpty ? texto(fila["cover"]) : texto(fila["stream_icon"]),
+                cartel: primero(texto(fila["stream_icon"]), texto(fila["cover"])),
                 categoriaId: texto(fila["category_id"]),
                 extensionContenedor: texto(fila["container_extension"]),
                 clase: clase,
                 sinopsis: texto(fila["plot"]),
-                anio: texto(fila["year"]).isEmpty ? String(texto(fila["releasedate"]).prefix(4)) : texto(fila["year"]),
+                anio: anioDe(fila),
                 nota: texto(fila["rating"]),
-                alta: Double(texto(fila["added"])) ?? 0,
-                generos: texto(fila["genre"])
+                alta: alta,
+                generos: texto(fila["genre"]),
+                reparto: primero(texto(fila["cast"]), texto(fila["actors"]))
             )
         }
     }
@@ -146,13 +176,17 @@ enum LecturaCatalogo {
             for fila in lista {
                 let id = texto(fila["id"])
                 guard !id.isEmpty else { continue }
+                let info = fila["info"] as? [String: Any] ?? [:]
                 salida.append(
                     Episodio(
                         id: id,
                         nombre: texto(fila["title"]),
                         temporada: Int(temporada) ?? 0,
                         numero: Int(texto(fila["episode_num"])) ?? 0,
-                        extensionContenedor: texto(fila["container_extension"])
+                        extensionContenedor: texto(fila["container_extension"]),
+                        cartel: texto(info["movie_image"]),
+                        sinopsis: texto(info["plot"]),
+                        duracion: duracionDe(texto(info["duration"]), segundos: texto(info["duration_secs"]))
                     )
                 )
             }
@@ -178,9 +212,23 @@ enum LecturaCatalogo {
     }
 
     private static func texto(_ valor: Any?) -> String {
-        if let s = valor as? String { return s }
+        if let s = valor as? String { return s == "null" ? "" : s }
         if let n = valor as? NSNumber { return n.stringValue }
         if let i = valor as? Int { return String(i) }
+        return ""
+    }
+
+    private static func primero(_ valores: String...) -> String {
+        valores.first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? ""
+    }
+
+    private static func anioDe(_ fila: [String: Any]) -> String {
+        let candidatos = [texto(fila["year"]), texto(fila["releasedate"]), texto(fila["releaseDate"]), texto(fila["release_date"])]
+        for candidato in candidatos {
+            if let rango = candidato.range(of: #"(19|20)\d{2}"#, options: .regularExpression) {
+                return String(candidato[rango])
+            }
+        }
         return ""
     }
 

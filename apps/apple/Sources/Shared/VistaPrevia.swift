@@ -27,6 +27,26 @@ enum VistaPrevia {
         }
         sesion.origen = .m3uPropio
         sesion.aplicar(catalogo)
+        sesion.peliculas = sesion.peliculas.enumerated().map { indice, titulo in
+            var copia = titulo
+            copia.anio = "2024"
+            copia.nota = String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), 8.4 - Double(indice) * 0.2)
+            copia.alta = Double(1_720_000_000 + indice)
+            copia.generos = indice.isMultiple(of: 2) ? "Drama" : "Suspense"
+            copia.sinopsis = "Una historia inventada para revisar la ficha: el mar, un faro y una decisión que no se puede deshacer."
+            copia.reparto = "Elena Varela, Hugo Martín, Inés Prado"
+            return copia
+        }
+        sesion.series = sesion.series.enumerated().map { indice, titulo in
+            var copia = titulo
+            copia.anio = "2025"
+            copia.nota = String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), 8.1 - Double(indice) * 0.15)
+            copia.alta = Double(1_721_000_000 + indice)
+            copia.generos = "Drama"
+            copia.sinopsis = "Una serie inventada para revisar temporadas, episodios y el banner de la portada."
+            copia.reparto = "Marina Soler, Pablo Quintero"
+            return copia
+        }
         sesion.favoritos = ["live:norte", "pelicula:marea"]
         sesion.vistos = [
             Visto(
@@ -52,6 +72,12 @@ enum VistaPrevia {
 
     static var catalogo: ClasificadorM3U.Catalogo {
         ClasificadorM3U.clasificar(AnalizadorM3U.analizar(lista))
+    }
+
+    static func reparto(de titulo: Titulo) -> [ActorReparto] {
+        titulo.reparto.split(separator: ",").map {
+            ActorReparto(nombre: $0.trimmingCharacters(in: .whitespaces), personaje: "", foto: "")
+        }
     }
 
     /// Lista inventada con las tres secciones. Las URL imitan las de un

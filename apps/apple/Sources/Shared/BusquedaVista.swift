@@ -65,7 +65,7 @@ struct BusquedaVista: View {
                     if !peliculas.isEmpty {
                         Text(String(localized: "pestana.cine")).font(.title3.weight(.bold)).padding(.horizontal, 20)
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 12)], spacing: 12) {
-                            ForEach(peliculas.prefix(40)) { titulo in
+                            ForEach(peliculas.prefix(40).map { sesion.mejorado($0) }) { titulo in
                                 NavigationLink {
                                     FichaPeliculaVista(titulo: titulo)
                                 } label: {
@@ -79,7 +79,7 @@ struct BusquedaVista: View {
                     if !series.isEmpty {
                         Text(String(localized: "pestana.series")).font(.title3.weight(.bold)).padding(.horizontal, 20)
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 12)], spacing: 12) {
-                            ForEach(series.prefix(40)) { titulo in
+                            ForEach(series.prefix(40).map { sesion.mejorado($0) }) { titulo in
                                 NavigationLink {
                                     FichaSerieVista(serie: titulo)
                                 } label: {

@@ -146,6 +146,52 @@ actor ClienteCasa {
         return galletaActual()
     }
 
+    /// Fondo, sinopsis, géneros y nota de TMDB para los títulos que se ven.
+    /// Si el servidor no tiene clave, o TMDB no conoce el título, vuelve
+    /// vacío y la pantalla se queda con lo del panel.
+    func meta(de titulos: [Titulo]) async -> (metas: [MetaTitulo], activo: Bool) {
+        guard !titulos.isEmpty else { return ([], false) }
+        restaurarGalleta()
+        var salida: [MetaTitulo] = []
+        var activo = false
+        // Sin sesión el servidor acorta la tanda a 40. Pedir de 40 en 40
+        // vale igual con lista propia y con acceso del proveedor.
+        let tanda = 40
+        var indice = 0
+        while indice < titulos.count {
+            let trozo = Array(titulos[indice..<min(indice + tanda, titulos.count)])
+            indice += tanda
+            do {
+                let (datos, respuesta) = try await pedir("/api/meta", metodo: "POST", json: MetadatosTmdb.cuerpoMeta(trozo))
+                let codigo = (respuesta as? HTTPURLResponse)?.statusCode ?? 0
+                guard (200..<300).contains(codigo),
+                      let json = try? JSONSerialization.jsonObject(with: datos)
+                else { continue }
+                activo = activo || MetadatosTmdb.activo(desde: json)
+                salida.append(contentsOf: MetadatosTmdb.metas(desde: json))
+            } catch {
+                /* Sin TMDB, la portada se queda como estaba */
+            }
+        }
+        return (salida, activo)
+    }
+
+    /// El reparto con cara. Vacío si TMDB no lo sabe: la ficha enseña
+    /// entonces los nombres del panel.
+    func reparto(de titulo: Titulo) async -> [ActorReparto] {
+        restaurarGalleta()
+        do {
+            let (datos, respuesta) = try await pedir("/api/reparto", metodo: "POST", json: MetadatosTmdb.cuerpoReparto(titulo))
+            let codigo = (respuesta as? HTTPURLResponse)?.statusCode ?? 0
+            guard (200..<300).contains(codigo),
+                  let json = try? JSONSerialization.jsonObject(with: datos)
+            else { return [] }
+            return MetadatosTmdb.actores(desde: json)
+        } catch {
+            return []
+        }
+    }
+
     // MARK: - Red
 
     private func pedir(_ ruta: String, metodo: String, json: Any? = nil) async throws -> (Data, URLResponse) {

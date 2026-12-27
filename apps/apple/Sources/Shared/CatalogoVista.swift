@@ -36,7 +36,7 @@ struct InicioVista: View {
                     if let visto = sesion.vistos.first {
                         seguirViendo(visto)
                     }
-                    if let peli = PortadaCatalogo.destacado(de: sesion.peliculas) {
+                    if let peli = PortadaCatalogo.destacado(de: sesion.peliculas.map { sesion.mejorado($0) }) {
                         NavigationLink {
                             FichaPeliculaVista(titulo: peli)
                         } label: {
@@ -56,7 +56,7 @@ struct InicioVista: View {
                         .buttonStyle(.plain)
                     }
 
-                    FilaHorizontal(titulo: String(localized: "pestana.cine"), items: Array(sesion.peliculas.prefix(16))) { titulo in
+                    FilaHorizontal(titulo: String(localized: "pestana.cine"), items: Array(sesion.peliculas.prefix(16).map { sesion.mejorado($0) })) { titulo in
                         NavigationLink {
                             FichaPeliculaVista(titulo: titulo)
                         } label: {
@@ -66,7 +66,7 @@ struct InicioVista: View {
                         .buttonStyle(.plain)
                     }
 
-                    FilaHorizontal(titulo: String(localized: "pestana.series"), items: Array(sesion.series.prefix(16))) { titulo in
+                    FilaHorizontal(titulo: String(localized: "pestana.series"), items: Array(sesion.series.prefix(16).map { sesion.mejorado($0) })) { titulo in
                         NavigationLink {
                             FichaSerieVista(serie: titulo)
                         } label: {
@@ -88,6 +88,7 @@ struct InicioVista: View {
             .padding(.bottom, 110)
         }
         .fondoApp()
+        .task { await sesion.enriquecerPortadas() }
         #if os(iOS)
         .toolbar(.hidden, for: .navigationBar)
         #endif
@@ -123,22 +124,37 @@ struct HeroeInicio: View {
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            ArteRemoto(url: titulo.cartel, titulo: titulo.nombre)
-                .frame(height: 220)
+            ArteRemoto(url: titulo.fondo.isEmpty ? titulo.cartel : titulo.fondo, titulo: titulo.nombre)
+                .frame(height: titulo.fondo.isEmpty ? 220 : 260)
                 .frame(maxWidth: .infinity)
                 .clipped()
-            LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .top, endPoint: .bottom)
-            VStack(alignment: .leading, spacing: 8) {
-                Text(titulo.nombre).font(.title.weight(.bold))
-                if !titulo.sinopsis.isEmpty {
-                    Text(titulo.sinopsis).font(.subheadline).lineLimit(2).foregroundStyle(.white.opacity(0.85))
+            LinearGradient(colors: [.clear, .black.opacity(0.88)], startPoint: .top, endPoint: .bottom)
+            HStack(alignment: .bottom, spacing: 12) {
+                if !titulo.fondo.isEmpty, !titulo.cartel.isEmpty {
+                    ArteRemoto(url: titulo.cartel, titulo: titulo.nombre)
+                        .frame(width: 78, height: 116)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
-                Label(String(localized: "ficha.reproducir"), systemImage: "play.fill")
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(titulo.nombre).font(.title.weight(.bold))
+                    if !PortadaCatalogo.datosDe(titulo).isEmpty {
+                        Text(PortadaCatalogo.datosDe(titulo))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.white.opacity(0.85))
+                    }
+                    if !titulo.sinopsis.isEmpty {
+                        Text(titulo.sinopsis).font(.subheadline).lineLimit(2).foregroundStyle(.white.opacity(0.85))
+                    }
+                    Label(
+                        titulo.clase == .serie ? String(localized: "ficha.verSerie") : String(localized: "ficha.reproducir"),
+                        systemImage: "play.fill"
+                    )
                     .font(.headline)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
                     .background(Tema.carmesi)
                     .clipShape(Capsule())
+                }
             }
             .padding(16)
         }
@@ -164,6 +180,9 @@ struct CatalogoVista: View {
             }
         }
         .fondoApp()
+        .task {
+            if modo != .directo { await sesion.enriquecerPortadas() }
+        }
         .navigationTitle(titulo)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.large)
@@ -218,7 +237,7 @@ struct CatalogoVista: View {
                 if let visto = seguirDeEsteModo {
                     seguirViendo(visto)
                 }
-                if let destacado = PortadaCatalogo.destacado(de: titulosFiltrados) {
+                if let destacado = PortadaCatalogo.destacado(de: titulosVisibles) {
                     NavigationLink(value: destacado) {
                         HeroeInicio(titulo: destacado)
                     }
@@ -231,13 +250,24 @@ struct CatalogoVista: View {
                 Button(String(localized: "catalogo.verTodo")) { verTodo = true }
                     .buttonStyle(BotonMarca(secundario: true))
                     .padding(.horizontal, 20)
+                CreditoTmdb(visible: sesion.hayTmdb)
             }
             .padding(.bottom, 110)
         }
+        .task { await sesion.enriquecerPortadas() }
+    }
+
+    private var titulosVisibles: [Titulo] {
+        titulosFiltrados.map { sesion.mejorado($0) }
     }
 
     private var filasPortada: [PortadaCatalogo.Fila] {
-        PortadaCatalogo.armar(titulos: titulosFiltrados, categorias: categorias)
+        PortadaCatalogo.armar(titulos: titulosVisibles, categorias: categorias).map { fila in
+            var copia = fila
+            copia.items = fila.items.map { sesion.mejorado($0) }
+            if fila.escaparate { copia.items = Array(copia.items.prefix(10)) }
+            return copia
+        }.filter { $0.items.count >= ($0.escaparate ? 4 : 1) }
     }
 
     private var seguirDeEsteModo: Visto? {
@@ -335,7 +365,7 @@ struct CatalogoVista: View {
                     )
                 } else {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: anchoTarjeta), spacing: 12)], spacing: 16) {
-                        ForEach(titulosFiltrados) { titulo in
+                        ForEach(titulosVisibles) { titulo in
                             NavigationLink(value: titulo) {
                                 TarjetaTitulo(titulo: titulo, favorito: esFavorito(titulo))
                             }

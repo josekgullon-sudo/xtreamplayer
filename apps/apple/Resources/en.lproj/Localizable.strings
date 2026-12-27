@@ -40,8 +40,14 @@
 "series.vacioTitulo" = "No series in this view";
 "series.sinEpisodios" = "This series has no episodes";
 "ficha.reproducir" = "Play";
+"ficha.verSerie" = "Watch the series";
 "ficha.verPrimero" = "Play the first episode";
 "ficha.sinSinopsis" = "This playlist has no synopsis for this title.";
+"ficha.reparto" = "Cast";
+"ficha.direccion" = "Director";
+"ficha.unaTemporada" = "1 season";
+"ficha.variasTemporadas" = "%d seasons";
+"ficha.tmdb" = "Titles and images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.";
 "buscar.pista" = "Channel, movie or series";
 "buscar.vacioTitulo" = "Search your whole playlist";
 "buscar.vacioTexto" = "Type a channel, a movie or a series. Favourites appear below.";

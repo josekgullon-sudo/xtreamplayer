@@ -4,24 +4,25 @@ struct FichaPeliculaVista: View {
     @EnvironmentObject private var sesion: SesionApp
     let titulo: Titulo
     @State private var ficha: Titulo?
+    @State private var gente: [ActorReparto] = []
 
-    private var actual: Titulo { ficha ?? titulo }
+    private var actual: Titulo { ficha ?? sesion.mejorado(titulo) }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                ZStack(alignment: .bottomLeading) {
-                    ArteRemoto(url: actual.cartel, titulo: actual.nombre)
-                        .frame(height: 280)
-                        .frame(maxWidth: .infinity)
-                        .clipped()
-                    LinearGradient(colors: [.clear, Tema.fondo], startPoint: .center, endPoint: .bottom)
-                }
+                CabeceraFicha(titulo: actual)
                 VStack(alignment: .leading, spacing: 12) {
                     Text(actual.nombre).font(.largeTitle.weight(.bold))
+                    if !PortadaCatalogo.datosDe(actual).isEmpty {
+                        Text(PortadaCatalogo.datosDe(actual))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Tema.textoDim)
+                    }
                     HStack(spacing: 8) {
-                        if !actual.nota.isEmpty { pastilla("★ \(actual.nota)") }
+                        if !actual.nota.isEmpty { pastilla("★ \(actual.nota.replacingOccurrences(of: ".", with: ","))") }
                         if !actual.anio.isEmpty { pastilla(actual.anio) }
+                        if !actual.duracion.isEmpty { pastilla(actual.duracion) }
                         if !actual.generos.isEmpty { pastilla(actual.generos) }
                     }
                     if !actual.sinopsis.isEmpty {
@@ -47,14 +48,22 @@ struct FichaPeliculaVista: View {
                         }
                         .accessibilityLabel(String(localized: "catalogo.favorito"))
                     }
+                    BloqueReparto(gente: gente, delPanel: actual.reparto)
+                    if !actual.director.isEmpty {
+                        credito(String(localized: "ficha.direccion"), actual.director)
+                    }
                 }
                 .padding(.horizontal, 20)
                 similares
+                CreditoTmdb(visible: sesion.hayTmdb || !actual.fondo.isEmpty || !gente.isEmpty)
                     .padding(.bottom, 40)
             }
         }
         .fondoApp()
-        .task { ficha = await sesion.ficha(de: titulo) }
+        .task {
+            ficha = await sesion.ficha(de: titulo)
+            gente = await sesion.reparto(de: ficha ?? titulo)
+        }
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -62,7 +71,7 @@ struct FichaPeliculaVista: View {
 
     @ViewBuilder
     private var similares: some View {
-        let otras = PortadaCatalogo.similares(a: titulo, en: sesion.peliculas)
+        let otras = PortadaCatalogo.similares(a: titulo, en: sesion.peliculas).map { sesion.mejorado($0) }
         if !otras.isEmpty {
             FilaHorizontal(titulo: String(localized: "ficha.similares"), items: otras) { otra in
                 NavigationLink {
@@ -83,6 +92,13 @@ struct FichaPeliculaVista: View {
             .background(Tema.elevado2)
             .clipShape(Capsule())
     }
+
+    private func credito(_ etiqueta: String, _ valor: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(etiqueta).font(.caption.weight(.semibold)).foregroundStyle(Tema.carmesiVivo)
+            Text(valor).foregroundStyle(Tema.textoDim)
+        }
+    }
 }
 
 struct FichaSerieVista: View {
@@ -92,25 +108,32 @@ struct FichaSerieVista: View {
     @State private var temporada = 1
     @State private var cargando = true
     @State private var ficha: Titulo?
+    @State private var gente: [ActorReparto] = []
 
-    private var actual: Titulo { ficha ?? serie }
+    private var actual: Titulo { ficha ?? sesion.mejorado(serie) }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                ArteRemoto(url: actual.cartel, titulo: actual.nombre, simbolo: "play.rectangle.on.rectangle")
-                    .frame(height: 240)
-                    .frame(maxWidth: .infinity)
-                    .clipped()
+                CabeceraFicha(titulo: actual, simbolo: "play.rectangle.on.rectangle")
                 VStack(alignment: .leading, spacing: 12) {
                     Text(actual.nombre).font(.largeTitle.weight(.bold))
+                    if !PortadaCatalogo.datosDe(actual).isEmpty {
+                        Text(PortadaCatalogo.datosDe(actual))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Tema.textoDim)
+                    }
                     HStack(spacing: 8) {
-                        if !actual.nota.isEmpty { pastillaSerie("★ \(actual.nota)") }
+                        if !actual.nota.isEmpty { pastillaSerie("★ \(actual.nota.replacingOccurrences(of: ".", with: ","))") }
                         if !actual.anio.isEmpty { pastillaSerie(actual.anio) }
                         pastillaSerie(subtitulo)
+                        if !actual.duracion.isEmpty { pastillaSerie(actual.duracion) }
+                        if !actual.generos.isEmpty { pastillaSerie(actual.generos) }
                     }
                     if !actual.sinopsis.isEmpty {
                         Text(actual.sinopsis).foregroundStyle(Tema.textoDim)
+                    } else {
+                        Text(String(localized: "ficha.sinSinopsis")).foregroundStyle(Tema.textoDim)
                     }
                     HStack(spacing: 12) {
                         Button {
@@ -132,6 +155,13 @@ struct FichaSerieVista: View {
                                 .clipShape(Circle())
                         }
                     }
+                    BloqueReparto(gente: gente, delPanel: actual.reparto)
+                    if !actual.director.isEmpty {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(String(localized: "ficha.direccion")).font(.caption.weight(.semibold)).foregroundStyle(Tema.carmesiVivo)
+                            Text(actual.director).foregroundStyle(Tema.textoDim)
+                        }
+                    }
 
                     if cargando {
                         ProgressView().tint(Tema.carmesi)
@@ -149,17 +179,26 @@ struct FichaSerieVista: View {
                             Button {
                                 Task { await sesion.abrir(episodio: episodio, serie: serie) }
                             } label: {
-                                HStack(spacing: 12) {
-                                    ArteRemoto(url: episodio.cartel.isEmpty ? serie.cartel : episodio.cartel, titulo: "E\(episodio.numero)")
-                                        .frame(width: 96, height: 58)
+                                HStack(alignment: .top, spacing: 12) {
+                                    ArteRemoto(url: episodio.cartel.isEmpty ? actual.cartel : episodio.cartel, titulo: "E\(episodio.numero)")
+                                        .frame(width: 112, height: 64)
                                         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text(episodio.nombre.isEmpty ? "E\(episodio.numero)" : episodio.nombre)
                                             .font(.headline)
                                             .foregroundStyle(Tema.texto)
-                                        Text("T\(episodio.temporada) · E\(episodio.numero)")
-                                            .font(.caption)
-                                            .foregroundStyle(Tema.textoDim)
+                                        HStack(spacing: 8) {
+                                            Text("T\(episodio.temporada) · E\(episodio.numero)")
+                                            if !episodio.duracion.isEmpty { Text(episodio.duracion) }
+                                        }
+                                        .font(.caption)
+                                        .foregroundStyle(Tema.textoDim)
+                                        if !episodio.sinopsis.isEmpty {
+                                            Text(episodio.sinopsis)
+                                                .font(.caption)
+                                                .foregroundStyle(Tema.textoDim)
+                                                .lineLimit(2)
+                                        }
                                     }
                                     Spacer()
                                     Image(systemName: "play.circle.fill")
@@ -176,6 +215,7 @@ struct FichaSerieVista: View {
                 }
                 .padding(.horizontal, 20)
                 similaresSerie
+                CreditoTmdb(visible: sesion.hayTmdb || !actual.fondo.isEmpty || !gente.isEmpty)
                 Color.clear.frame(height: 24)
             }
         }
@@ -183,6 +223,7 @@ struct FichaSerieVista: View {
         .task {
             cargando = true
             ficha = await sesion.ficha(de: serie)
+            gente = await sesion.reparto(de: ficha ?? serie)
             episodios = await sesion.episodios(de: serie)
             temporada = episodios.first?.temporada ?? 1
             cargando = false
@@ -194,7 +235,7 @@ struct FichaSerieVista: View {
 
     @ViewBuilder
     private var similaresSerie: some View {
-        let otras = PortadaCatalogo.similares(a: serie, en: sesion.series)
+        let otras = PortadaCatalogo.similares(a: serie, en: sesion.series).map { sesion.mejorado($0) }
         if !otras.isEmpty {
             FilaHorizontal(titulo: String(localized: "ficha.similares"), items: otras) { otra in
                 NavigationLink {
@@ -213,8 +254,8 @@ struct FichaSerieVista: View {
 
     private var subtitulo: String {
         let n = Set(episodios.map(\.temporada)).count
-        if n == 0 { return serie.categoriaId }
-        return n == 1 ? "1 temporada" : "\(n) temporadas"
+        if n == 0 { return String(localized: "pestana.series") }
+        return n == 1 ? String(localized: "ficha.unaTemporada") : String(format: String(localized: "ficha.variasTemporadas"), n)
     }
 
     private func pastillaSerie(_ texto: String) -> some View {
@@ -224,5 +265,127 @@ struct FichaSerieVista: View {
             .padding(.vertical, 5)
             .background(Tema.elevado2)
             .clipShape(Capsule())
+    }
+}
+
+/// Banner de ficha: fondo apaisado de TMDB si lo hay; si no, la carátula
+/// del panel, que es lo que se enseñaba hasta ahora.
+struct CabeceraFicha: View {
+    let titulo: Titulo
+    var simbolo: String = "film"
+
+    var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            ArteRemoto(
+                url: titulo.fondo.isEmpty ? titulo.cartel : titulo.fondo,
+                titulo: titulo.nombre,
+                simbolo: simbolo
+            )
+            .frame(height: titulo.fondo.isEmpty ? 280 : 320)
+            .frame(maxWidth: .infinity)
+            .clipped()
+            LinearGradient(colors: [.clear, Tema.fondo], startPoint: .center, endPoint: .bottom)
+            if !titulo.fondo.isEmpty, !titulo.cartel.isEmpty {
+                ArteRemoto(url: titulo.cartel, titulo: titulo.nombre, simbolo: simbolo)
+                    .frame(width: 108, height: 162)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .stroke(Tema.borde, lineWidth: 1)
+                    )
+                    .padding(20)
+            }
+        }
+    }
+}
+
+struct BloqueReparto: View {
+    let gente: [ActorReparto]
+    let delPanel: String
+
+    var body: some View {
+        if !gente.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(String(localized: "ficha.reparto"))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Tema.carmesiVivo)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: 12) {
+                        ForEach(gente) { actor in
+                            VStack(spacing: 6) {
+                                CaraActor(actor: actor)
+                                Text(actor.nombre)
+                                    .font(.caption.weight(.semibold))
+                                    .lineLimit(2)
+                                    .multilineTextAlignment(.center)
+                                if !actor.personaje.isEmpty {
+                                    Text(actor.personaje)
+                                        .font(.caption2)
+                                        .foregroundStyle(Tema.textoDim)
+                                        .lineLimit(2)
+                                        .multilineTextAlignment(.center)
+                                }
+                            }
+                            .frame(width: 76)
+                        }
+                    }
+                }
+            }
+        } else if !delPanel.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(String(localized: "ficha.reparto"))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Tema.carmesiVivo)
+                Text(delPanel.replacingOccurrences(of: ",", with: "  ·  "))
+                    .foregroundStyle(Tema.textoDim)
+            }
+        }
+    }
+}
+
+struct CaraActor: View {
+    let actor: ActorReparto
+
+    var body: some View {
+        ZStack {
+            Circle().fill(Tema.elevado2)
+            if let url = URL(string: actor.foto), !actor.foto.isEmpty {
+                AsyncImage(url: url) { fase in
+                    switch fase {
+                    case .success(let imagen):
+                        imagen.resizable().scaledToFill()
+                    default:
+                        iniciales
+                    }
+                }
+            } else {
+                iniciales
+            }
+        }
+        .frame(width: 64, height: 64)
+        .clipShape(Circle())
+    }
+
+    private var iniciales: some View {
+        Text(inicialesTexto)
+            .font(.caption.weight(.bold))
+            .foregroundStyle(Tema.textoDim)
+    }
+
+    private var inicialesTexto: String {
+        actor.nombre.split(separator: " ").prefix(2).compactMap { $0.first }.map(String.init).joined().uppercased()
+    }
+}
+
+struct CreditoTmdb: View {
+    var visible: Bool
+
+    var body: some View {
+        if visible {
+            Text(String(localized: "ficha.tmdb"))
+                .font(.caption2)
+                .foregroundStyle(Tema.textoDim)
+                .padding(.horizontal, 20)
+        }
     }
 }

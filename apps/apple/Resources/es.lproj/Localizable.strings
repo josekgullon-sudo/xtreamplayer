@@ -40,8 +40,14 @@
 "series.vacioTitulo" = "No hay series en esta vista";
 "series.sinEpisodios" = "Esta serie no trae episodios";
 "ficha.reproducir" = "Reproducir";
+"ficha.verSerie" = "Ver la serie";
 "ficha.verPrimero" = "Ver el primer episodio";
 "ficha.sinSinopsis" = "Esta lista no trae sinopsis para este título.";
+"ficha.reparto" = "Reparto";
+"ficha.direccion" = "Dirección";
+"ficha.unaTemporada" = "1 temporada";
+"ficha.variasTemporadas" = "%d temporadas";
+"ficha.tmdb" = "Fichas e imágenes de TMDB. Este producto usa la API de TMDB pero no está avalado ni certificado por TMDB.";
 "buscar.pista" = "Canal, película o serie";
 "buscar.vacioTitulo" = "Busca en toda tu lista";
 "buscar.vacioTexto" = "Escribe un canal, una película o una serie. Los favoritos aparecen aquí debajo.";

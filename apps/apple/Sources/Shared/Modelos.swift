@@ -48,6 +48,34 @@ struct Titulo: Identifiable, Hashable, Sendable {
     /// Cuándo lo añadió el panel, en segundos. 0 si la lista no lo dice.
     var alta: Double = 0
     var generos: String = ""
+    /// Fondo apaisado de TMDB. Vacío si no hay: el panel no lo manda.
+    var fondo: String = ""
+    /// Cuánta gente ha votado la nota de TMDB. 0 si no hay.
+    var votos: Int = 0
+    /// Nombres que manda el panel, separados por comas. Las caras salen de TMDB.
+    var reparto: String = ""
+    var duracion: String = ""
+    var director: String = ""
+}
+
+/// Lo que `/api/meta` añade a un título. Misma forma que `lib/portada.ts`.
+struct MetaTitulo: Hashable, Sendable {
+    var llave: String
+    var fondo: String
+    var cartel: String
+    var sinopsis: String
+    var nota: Double
+    var votos: Int
+    var generos: String
+    var anio: String
+}
+
+/// Un actor con cara, tal y como lo devuelve `/api/reparto`.
+struct ActorReparto: Identifiable, Hashable, Sendable {
+    var id: String { "\(nombre)|\(personaje)" }
+    var nombre: String
+    var personaje: String
+    var foto: String
 }
 
 struct Episodio: Identifiable, Hashable, Sendable {
@@ -58,6 +86,8 @@ struct Episodio: Identifiable, Hashable, Sendable {
     var extensionContenedor: String
     var urlPropia: String = ""
     var cartel: String = ""
+    var sinopsis: String = ""
+    var duracion: String = ""
 }
 
 struct ProgramaGuia: Identifiable, Hashable, Sendable {

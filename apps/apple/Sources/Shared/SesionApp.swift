@@ -19,9 +19,15 @@ final class SesionApp: ObservableObject {
     @Published var aviso = ""
     @Published var reproduciendo: PedidoReproduccion?
     @Published var episodiosM3U: [String: [Episodio]] = [:]
+    /// Lo que TMDB ya ha contestado, por `llaveTmdb`. Vacío si no hay clave
+    /// o si todavía no ha llegado: la pantalla pinta lo del panel mientras.
+    @Published var metaPorLlave: [String: MetaTitulo] = [:]
+    @Published var hayTmdb = false
 
     private let claveFavoritos = "favoritos.v1"
     private let claveOrigen = "origen.v1"
+    private var repartosPorLlave: [String: [ActorReparto]] = [:]
+    private var enriqueciendo = false
 
     init() {
         favoritos = Set(UserDefaults.standard.stringArray(forKey: claveFavoritos) ?? [])
@@ -135,6 +141,9 @@ final class SesionApp: ObservableObject {
         categoriasSeries = []
         episodiosM3U = [:]
         vistos = []
+        metaPorLlave = [:]
+        hayTmdb = false
+        repartosPorLlave = [:]
         UserDefaults.standard.removeObject(forKey: claveOrigen)
     }
 
@@ -200,6 +209,9 @@ final class SesionApp: ObservableObject {
         } catch {
             aviso = error.localizedDescription
         }
+        // La portada ya se puede pintar con lo del panel. TMDB llega después
+        // y refresca fondos, sinopsis y géneros, igual que en la web.
+        Task { await enriquecerPortadas() }
     }
 
     func aplicar(_ catalogo: ClasificadorM3U.Catalogo) {
@@ -210,6 +222,34 @@ final class SesionApp: ObservableObject {
         categoriasCine = catalogo.categoriasCine
         categoriasSeries = catalogo.categoriasSeries
         episodiosM3U = catalogo.episodiosPorSerie
+        Task { await enriquecerPortadas() }
+    }
+
+    /// Título con lo que TMDB sepa, o el mismo si todavía no ha llegado.
+    func mejorado(_ titulo: Titulo) -> Titulo {
+        PortadaCatalogo.conMeta(titulo, metaPorLlave[PortadaCatalogo.llaveTmdb(titulo)])
+    }
+
+    func enriquecerPortadas() async {
+        if VistaPrevia.activa { return }
+        guard !enriqueciendo else { return }
+        enriqueciendo = true
+        defer { enriqueciendo = false }
+        let pedidos = PortadaCatalogo.titulosDePortada(
+            peliculas: peliculas,
+            series: series,
+            categoriasCine: categoriasCine,
+            categoriasSeries: categoriasSeries
+        ).filter { metaPorLlave[PortadaCatalogo.llaveTmdb($0)] == nil }
+        guard !pedidos.isEmpty else { return }
+        let respuesta = await ClienteCasa.compartido.meta(de: pedidos)
+        if respuesta.activo { hayTmdb = true }
+        guard !respuesta.metas.isEmpty else { return }
+        var siguiente = metaPorLlave
+        for meta in respuesta.metas { siguiente[meta.llave] = meta }
+        metaPorLlave = siguiente
+        peliculas = peliculas.map { mejorado($0) }
+        series = series.map { mejorado($0) }
     }
 
     func guia(de canal: Canal) async -> [ProgramaGuia] {
@@ -229,22 +269,44 @@ final class SesionApp: ObservableObject {
     }
 
     func ficha(de titulo: Titulo) async -> Titulo {
-        if origen == .m3uPropio || VistaPrevia.activa { return titulo }
-        do {
-            let json: Any
-            let accion = titulo.clase == .serie ? "get_series_info" : "get_vod_info"
-            let clave = titulo.clase == .serie ? "series_id" : "vod_id"
-            if origen == .gestionada {
-                json = try await ClienteCasa.compartido.catalogoXtream(accion: accion, extra: [clave: titulo.id])
-            } else if let creds = leerCredenciales() {
-                json = try await ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: accion, extra: [clave: titulo.id])
-            } else {
-                return titulo
+        var base = mejorado(titulo)
+        if origen != .m3uPropio && !VistaPrevia.activa {
+            do {
+                let json: Any
+                let accion = titulo.clase == .serie ? "get_series_info" : "get_vod_info"
+                let clave = titulo.clase == .serie ? "series_id" : "vod_id"
+                if origen == .gestionada {
+                    json = try await ClienteCasa.compartido.catalogoXtream(accion: accion, extra: [clave: titulo.id])
+                    base = LecturaCatalogo.ficha(json, sobre: base)
+                } else if let creds = leerCredenciales() {
+                    json = try await ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: accion, extra: [clave: titulo.id])
+                    base = LecturaCatalogo.ficha(json, sobre: base)
+                }
+            } catch {
+                /* Sin ficha del panel, se sigue con lo del listado */
             }
-            return LecturaCatalogo.ficha(json, sobre: titulo)
-        } catch {
-            return titulo
         }
+        if VistaPrevia.activa { return base }
+        // Un título suelto: la ficha pide su fondo y su sinopsis aunque no
+        // estuviera en la portada.
+        if metaPorLlave[PortadaCatalogo.llaveTmdb(base)] == nil {
+            let respuesta = await ClienteCasa.compartido.meta(de: [base])
+            if respuesta.activo { hayTmdb = true }
+            if let meta = respuesta.metas.first {
+                metaPorLlave[meta.llave] = meta
+            }
+        }
+        return mejorado(base)
+    }
+
+    func reparto(de titulo: Titulo) async -> [ActorReparto] {
+        if VistaPrevia.activa { return VistaPrevia.reparto(de: titulo) }
+        let llave = PortadaCatalogo.llaveTmdb(titulo)
+        if let ya = repartosPorLlave[llave] { return ya }
+        let gente = await ClienteCasa.compartido.reparto(de: titulo)
+        repartosPorLlave[llave] = gente
+        if !gente.isEmpty { hayTmdb = true }
+        return gente
     }
 
     func episodios(de serie: Titulo) async -> [Episodio] {
