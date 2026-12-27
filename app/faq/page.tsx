@@ -21,24 +21,26 @@ const FAQS: { q: string; a: React.ReactNode; texto: string }[] = [
   {
     q: "¿Cómo reproduzco una lista M3U online?",
     texto:
-      "Abre el reproductor, pulsa «Añadir lista», elige la pestaña M3U y pega la URL de tu lista (normalmente termina en .m3u o .m3u8, o es un enlace get.php de tu proveedor). En segundos verás todos tus canales organizados por grupos.",
+      "Abre el reproductor, pulsa «Añadir lista», elige la pestaña M3U y pega la URL de tu lista (normalmente termina en .m3u o .m3u8, o es un enlace get.php de tu proveedor). En segundos verás todos tus canales organizados por grupos. El paso a paso está en la guía de listas M3U.",
     a: (
       <p>
         Abre el <Link href="/player">reproductor</Link>, pulsa «Añadir lista», elige la pestaña M3U y pega la URL de
         tu lista (normalmente termina en .m3u o .m3u8, o es un enlace get.php de tu proveedor). En segundos verás
-        todos tus canales organizados por grupos.
+        todos tus canales organizados por grupos. El paso a paso está en la{" "}
+        <Link href="/guias/lista-m3u">guía de listas M3U</Link>.
       </p>
     ),
   },
   {
     q: "¿Cómo conecto mi cuenta Xtream Codes?",
     texto:
-      "Necesitas tres datos de tu proveedor: la URL del servidor, tu usuario y tu contraseña. Introdúcelos en «Añadir lista» y elige Xtream Codes. Si tu proveedor te dio una URL get.php completa, pégala tal cual y extraemos los datos automáticamente.",
+      "Necesitas tres datos de tu proveedor: la URL del servidor, tu usuario y tu contraseña. Introdúcelos en «Añadir lista» y elige Xtream Codes. Si tu proveedor te dio una URL get.php completa, pégala tal cual y extraemos los datos automáticamente. Más detalle en la guía de Xtream.",
     a: (
       <p>
         Necesitas tres datos de tu proveedor: la URL del servidor (por ejemplo http://servidor.com:8080), tu usuario
         y tu contraseña. Introdúcelos en «Añadir lista» → «Xtream Codes». Consejo: si tu proveedor te dio una URL
-        get.php completa, pégala tal cual y extraemos los datos automáticamente.
+        get.php completa, pégala tal cual y extraemos los datos automáticamente. Más detalle en la{" "}
+        <Link href="/guias/xtream">guía de Xtream</Link>.
       </p>
     ),
   },

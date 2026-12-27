@@ -72,8 +72,8 @@ async function abrirCanales(p) {
   await p.locator(".nav-boton").click();
   await p.waitForSelector(".nav-movil", { timeout: 5000 });
   const delMenu = await p.locator(".nav-movil a").allInnerTexts();
-  check("Y lleva a las cuatro secciones",
-    ["Precios", "Aplicaciones", "Para proveedores", "Ayuda"].every((t) => delMenu.some((x) => x.includes(t))),
+  check("Y lleva a las secciones públicas, también a las guías",
+    ["Precios", "Aplicaciones", "Para proveedores", "Ayuda", "Guías"].every((t) => delMenu.some((x) => x.includes(t))),
     delMenu.join(" | "));
   check("Sin desbordar con el menú abierto",
     (await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) === 0);

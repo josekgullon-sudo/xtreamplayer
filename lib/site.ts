@@ -12,3 +12,11 @@ export const ADSENSE_CLIENT = process.env.NEXT_PUBLIC_ADSENSE_CLIENT || "";
  */
 export const GA_MEASUREMENT_ID =
   process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? "G-LY50031LCE";
+/*
+ * IndexNow: Bing, Yandex y compañía piden un fichero público cuya ruta y
+ * cuyo contenido son la misma clave. No es un secreto: quien lo lee solo
+ * puede avisar de URLs de este dominio, y el buscador comprueba que el
+ * aviso sale de aquí. Cambiarla obliga a cambiar también el fichero en
+ * `public/`.
+ */
+export const INDEXNOW_KEY = "e8f7ee3a8f239ab674f1a9112e8ca5cb";

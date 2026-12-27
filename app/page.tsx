@@ -174,6 +174,8 @@ export default function HomePage() {
             </div>
             <p className="compat-pie">
               <Link href="/apps">Cómo se pone en cada aparato</Link>
+              {" · "}
+              <Link href="/guias">Guías paso a paso</Link>
             </p>
           </div>
         </section>
@@ -212,6 +214,7 @@ export default function HomePage() {
                 alt="TV en directo de TOTALplayer con categorías, canales, guía y el canal en emisión"
                 width={1440}
                 height={900}
+                loading="lazy"
               />
             </figure>
           </div>
@@ -225,6 +228,7 @@ export default function HomePage() {
                 alt="Reproductor de TOTALplayer con la película en marcha y los mandos"
                 width={1440}
                 height={900}
+                loading="lazy"
               />
             </figure>
             <div className="home-partido-copy">
@@ -396,6 +400,41 @@ export default function HomePage() {
                 <LogoAparato nombre="windows" size={22} />
                 <b>Windows y el resto</b>
                 <small>Cómo se pone en cada aparato</small>
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        <section className="section home-guias" id="guias">
+          <div className="container">
+            <h2 className="section-title">Guías para empezar</h2>
+            <p className="section-sub">
+              Cómo abrir tu lista y cómo ponerlo en cada aparato. Sin rodeos y sin contenido incluido.
+            </p>
+            <div className="home-guias-rejilla">
+              <Link href="/guias/lista-m3u" className="home-guia">
+                <b>Lista M3U</b>
+                <span>Pega la URL y reprodúcela en el navegador.</span>
+              </Link>
+              <Link href="/guias/xtream" className="home-guia">
+                <b>Xtream Codes</b>
+                <span>Servidor, usuario y contraseña, o la URL get.php.</span>
+              </Link>
+              <Link href="/guias/android-tv-fire-tv" className="home-guia">
+                <b>Android TV y Fire TV</b>
+                <span>APK, código de activación y mando.</span>
+              </Link>
+              <Link href="/guias/samsung" className="home-guia">
+                <b>Samsung y LG</b>
+                <span>Desde el navegador de la tele, en /tv.</span>
+              </Link>
+              <Link href="/guias/windows" className="home-guia">
+                <b>Windows</b>
+                <span>Navegador o programa de escritorio.</span>
+              </Link>
+              <Link href="/guias" className="home-guia">
+                <b>Todas las guías</b>
+                <span>El índice, con lo que suele fallar en cada paso.</span>
               </Link>
             </div>
           </div>

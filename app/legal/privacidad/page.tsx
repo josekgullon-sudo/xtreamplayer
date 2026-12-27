@@ -14,7 +14,7 @@ export default function PrivacyPage() {
       <SiteHeader />
       <main className="prose">
         <h1>Política de privacidad</h1>
-        <p>Última actualización: julio de 2026</p>
+        <p>Última actualización: diciembre de 2026</p>
 
         <h2>1. Modo invitado</h2>
         <p>
@@ -34,7 +34,8 @@ export default function PrivacyPage() {
         <h2>3. Cookies</h2>
         <p>
           Usamos una cookie técnica de sesión (imprescindible para mantenerte conectado). Google Analytics 4 mide
-          las visitas de la web pública con cookies propias de Google, conforme a su política. Si activamos
+          las visitas de la web pública en totalplayer.app con cookies propias de Google, conforme a su política.
+          Esa medida no se carga en copias locales, de prueba ni de desarrollo. Si activamos
           publicidad de Google AdSense, Google puede instalar también cookies de publicidad; te lo indicaremos
           mediante el aviso de consentimiento correspondiente.
         </p>

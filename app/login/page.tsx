@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: "Inicia sesión",
   description: "Entra en tu cuenta de TOTALplayer y recupera tus listas sincronizadas.",
   alternates: { canonical: "/login" },
+  robots: { index: false, follow: false },
 };
 
 /**
