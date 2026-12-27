@@ -18,6 +18,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 API = "https://api.appstoreconnect.apple.com/v1"
@@ -123,37 +124,125 @@ def listar(ruta: str) -> list[dict]:
 
 
 
-def sujeto_certificado(certificado: dict) -> str:
-    """El nombre que da la API es el del equipo, no el del CSR.
+PREFIJO_MARCA = "TotalPlayer CI cert "
 
-    En testflight-ios-9 había dos certificados de distribución y ninguno
-    llevaba «TotalPlayer CI» en name ni en displayName, así que no se
-    reconoció ninguno como nuestro. El sujeto del propio certificado sí
-    conserva el CN=TotalPlayer CI del CSR.
-    """
+# Certificados que creó este flujo antes de que existiera la marca en el
+# perfil. Su clave privada se perdió con el runner, así que no sirven.
+# Apple reescribe el sujeto con el nombre del equipo y no guarda el
+# CN=TotalPlayer CI del CSR (testflight-ios-10 lo comprobó), así que la
+# única huella que queda es la fecha de inicio del propio certificado.
+CERTIFICADOS_CONOCIDOS = (
+    datetime(2026, 12, 26, 22, 56, 15, tzinfo=timezone.utc),  # testflight-ios-4
+    datetime(2026, 12, 27, 14, 1, 5, tzinfo=timezone.utc),  # testflight-ios-8, intento 2
+)
+# Apple puede redondear la fecha al minuto; diez minutos cubren eso sin
+# alcanzar ningún otro certificado, porque la cuenta se activó el 26 dic.
+MARGEN_FECHA = timedelta(minutes=10)
+
+
+def inicio_certificado(certificado: dict) -> datetime | None:
+    """notBefore del X.509, en UTC."""
     contenido = (certificado.get("attributes") or {}).get("certificateContent") or ""
     if not contenido:
-        return ""
+        return None
     try:
         der = base64.b64decode(contenido)
     except ValueError:
-        return ""
-    orden = openssl_p12() + ["x509", "-noout", "-subject", "-nameopt", "RFC2253"]
+        return None
+    orden = openssl_p12() + ["x509", "-noout", "-startdate"]
     if not der.lstrip().startswith(b"-----BEGIN"):
         orden += ["-inform", "DER"]
-    hecho = subprocess.run(orden, input=der, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    if hecho.returncode != 0:
-        return ""
-    return hecho.stdout.decode("utf-8", "replace").strip()
-
-
-def es_certificado_ci(certificado: dict) -> bool:
-    atributos = certificado.get("attributes") or {}
-    texto = " ".join(
-        str(atributos.get(clave) or "")
-        for clave in ("name", "displayName", "commonName")
+    # Con LC_ALL=C el mes sale en inglés aunque el runner esté en otro idioma.
+    hecho = subprocess.run(
+        orden, input=der, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={**os.environ, "LC_ALL": "C"}
     )
-    return "TotalPlayer CI" in texto or "CN=TotalPlayer CI" in sujeto_certificado(certificado)
+    if hecho.returncode != 0:
+        return None
+    texto = hecho.stdout.decode("utf-8", "replace").strip()
+    if "=" in texto:
+        texto = texto.split("=", 1)[1]
+    partes = texto.replace("GMT", "").split()
+    try:
+        return datetime.strptime(" ".join(partes), "%b %d %H:%M:%S %Y").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+def borrar_si_existe(ruta: str) -> None:
+    """Borra un perfil de marca. Si Apple ya lo quitó al revocar el certificado, no pasa nada."""
+    peticion = urllib.request.Request(API + ruta, method="DELETE", headers={"Authorization": "Bearer " + jwt()})
+    try:
+        with urllib.request.urlopen(peticion, timeout=60):
+            pass
+    except urllib.error.HTTPError as error:
+        if error.code != 404:
+            print(f"Aviso: no se pudo borrar {ruta} ({error.code}).", flush=True)
+
+
+def marcas_de_perfiles() -> dict[str, list[str]]:
+    """IDs de certificado que este flujo dejó escritos en nombres de perfil."""
+    marcas: dict[str, list[str]] = {}
+    for perfil in listar("/profiles?limit=200"):
+        nombre = (perfil.get("attributes") or {}).get("name") or ""
+        if nombre.startswith(PREFIJO_MARCA):
+            cert_id = nombre[len(PREFIJO_MARCA):].strip()
+            if cert_id:
+                marcas.setdefault(cert_id, []).append(perfil["id"])
+    return marcas
+
+
+def motivo_propio(certificado: dict, marcas: dict[str, list[str]]) -> str:
+    if certificado.get("id") in marcas:
+        return "marcado en un perfil TotalPlayer CI"
+    inicio = inicio_certificado(certificado)
+    if inicio is not None:
+        for conocido in CERTIFICADOS_CONOCIDOS:
+            if abs(inicio - conocido) <= MARGEN_FECHA:
+                return f"fecha de inicio {inicio:%Y-%m-%dT%H:%M:%SZ}, de una ejecución anterior de este flujo"
+    return ""
+
+
+def marcar_certificado(cert_id: str) -> None:
+    """Deja el ID del certificado en un perfil para reconocerlo la próxima vez.
+
+    Se crea justo después del certificado, antes de importar la identidad:
+    si la importación falla, el certificado ya queda marcado y la siguiente
+    ejecución puede revocarlo para hacer sitio. El perfil de firma real se
+    sigue creando después, con su nombre de siempre.
+    """
+    nombre = PREFIJO_MARCA + cert_id
+    elegido = None
+    for bundle in ("app.totalplayer.ios", "app.totalplayer.tvos"):
+        filtro = urllib.parse.quote(bundle, safe="")
+        bundles = listar(f"/bundleIds?filter[identifier]={filtro}&limit=10")
+        elegido = next((b for b in bundles if (b.get("attributes") or {}).get("identifier") == bundle), None)
+        if elegido:
+            tipo = "TVOS_APP_STORE" if bundle.endswith("tvos") else "IOS_APP_STORE"
+            break
+    if not elegido:
+        print(f"No se pudo marcar el certificado {cert_id}: no hay Bundle ID de TotalPlayer.", flush=True)
+        return
+    try:
+        pedir(
+            "POST",
+            "/profiles",
+            {
+                "data": {
+                    "type": "profiles",
+                    "attributes": {"name": nombre, "profileType": tipo},
+                    "relationships": {
+                        "bundleId": {"data": {"type": "bundleIds", "id": elegido["id"]}},
+                        "certificates": {"data": [{"type": "certificates", "id": cert_id}]},
+                    },
+                }
+            },
+        )
+    except SystemExit:
+        # Sin marca, el certificado nuevo solo se reconocería si se apunta su
+        # fecha a mano. Se avisa y se sigue: la firma de esta ejecución no depende de él.
+        print(f"Aviso: no se pudo crear el perfil de marca {nombre}.", flush=True)
+        return
+    print(f"Certificado {cert_id} marcado en el perfil «{nombre}».", flush=True)
 
 
 def certificado_a_pem(origen: Path, destino: Path) -> None:
@@ -177,28 +266,42 @@ def preparar_certificado(temporal: Path) -> str:
         return json.loads(marcador.read_text())["id"]
 
     certificados = listar("/certificates?filter[certificateType]=DISTRIBUTION&limit=200")
-    # El tope de Apple es 3. Si ya hay 2, hay que hacer sitio al nuevo.
-    # Solo se revocan certificados nacidos de este flujo: su CSR lleva
-    # CN=TotalPlayer CI y su clave privada murió con el runner, así que no
-    # sirven para nada. Un certificado creado a mano por José Carlos no se
-    # toca aunque sea el más antiguo.
+    # El tope de Apple se alcanza con 2 certificados de distribución en esta
+    # cuenta (409 en testflight-ios-9 y 10). Si ya hay 2, hay que hacer sitio.
+    # Solo se revocan los de este flujo: los dos conocidos por su fecha de
+    # inicio y los posteriores marcados en un perfil. Uno creado a mano por
+    # José Carlos no se toca.
     if len(certificados) >= 2:
-        propios = [c for c in certificados if es_certificado_ci(c)]
-        if propios:
-            propios.sort(key=lambda c: (c.get("attributes") or {}).get("expirationDate") or "")
+        marcas = marcas_de_perfiles()
+        propios = []
+        for certificado in certificados:
+            inicio = inicio_certificado(certificado)
+            fecha = f"{inicio:%Y-%m-%dT%H:%M:%SZ}" if inicio else "desconocida"
+            motivo = motivo_propio(certificado, marcas)
             print(
-                f"Hay {len(certificados)} certificados de distribución. "
-                "Se borra el más antiguo creado por este flujo.",
+                f"Certificado {certificado['id']}: inicio {fecha}; "
+                + (f"de este flujo ({motivo})." if motivo else "no es de este flujo."),
                 flush=True,
             )
-            pedir("DELETE", f"/certificates/{propios[0]['id']}")
+            if motivo:
+                propios.append((inicio or datetime.max.replace(tzinfo=timezone.utc), certificado))
+        if propios:
+            propios.sort(key=lambda par: par[0])
+            viejo = propios[0][1]
+            print(
+                f"Hay {len(certificados)} certificados de distribución. "
+                f"Se revoca el más antiguo creado por este flujo: {viejo['id']}.",
+                flush=True,
+            )
+            # Primero la marca: si el perfil sigue enlazado, Apple puede
+            # negarse a revocar el certificado.
+            for perfil_id in marcas.get(viejo["id"], []):
+                borrar_si_existe(f"/profiles/{perfil_id}")
+            pedir("DELETE", f"/certificates/{viejo['id']}")
         else:
-            # Los sujetos no son secretos y dicen si el nombre de la API
-            # engañaba o si los certificados son de verdad ajenos.
-            sujetos = "; ".join(sujeto_certificado(c) or "(sin sujeto)" for c in certificados)
             print(
                 f"Hay {len(certificados)} certificados de distribución y ninguno es de este flujo. "
-                f"No se revoca ninguno ajeno. Sujetos: {sujetos}",
+                "No se revoca ninguno ajeno.",
                 flush=True,
             )
 
@@ -227,6 +330,7 @@ def preparar_certificado(temporal: Path) -> str:
     cer.write_bytes(base64.b64decode(contenido))
     marcador.write_text(json.dumps({"id": cert_id}))
     print("Certificado de distribución creado.", flush=True)
+    marcar_certificado(cert_id)
     return cert_id
 
 
