@@ -470,7 +470,10 @@ final class SesionApp: ObservableObject {
         }
         do {
             let resuelto = try await resolverURL(claseAPI: claseAPI, id: id, ext: ext, urlPropia: urlPropia)
-            let galleta = await ClienteCasa.compartido.galletaParaVideo()
+            // La galleta solo hace falta si el vídeo pasa por totalplayer.app.
+            // Pedirla siempre no es el fallo: el fallo era mandarla también
+            // al servidor de la lista.
+            let galleta = origen == .gestionada ? await ClienteCasa.compartido.galletaParaVideo() : nil
             reproduciendo = PedidoReproduccion(
                 titulo: titulo,
                 url: resuelto.url,
@@ -498,9 +501,9 @@ final class SesionApp: ObservableObject {
 
     private func resolverURL(claseAPI: String, id: String, ext: String, urlPropia: String) async throws -> EnlaceVideo {
         if !urlPropia.isEmpty {
-            let url = try urlReproducible(urlPropia)
-            let vale = await ClienteCasa.compartido.vale(para: url)
-            return EnlaceVideo(url: url, vale: vale)
+            // El vale no se pide aquí: un MP4 o un HLS compatible no puede
+            // esperar a totalplayer.app para empezar.
+            return EnlaceVideo(url: try urlReproducible(urlPropia), vale: nil)
         }
         if origen == .gestionada {
             return try await ClienteCasa.compartido.enlaceParaVer(clase: claseAPI, id: id, ext: ext)
@@ -516,17 +519,13 @@ final class SesionApp: ObservableObject {
             url = ClienteXtream.urlDirecto(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, id: id)
         }
         guard let url else { throw FalloApp.mensaje("No se ha podido armar el enlace") }
-        let vale = await ClienteCasa.compartido.vale(para: url)
-        return EnlaceVideo(url: url, vale: vale)
+        return EnlaceVideo(url: url, vale: nil)
     }
 
-    /// AVPlayer no abre MPEG-TS suelto. Los paneles Xtream sirven el mismo
-    /// directo en `.m3u8`; si la lista trae `.ts`, se pide esa variante.
+    /// VLC abre el TS tal cual. Cambiarlo a `.m3u8` fallaba en los paneles
+    /// que solo sirven TS, y el directo no llegaba a arrancar.
     private func urlReproducible(_ crudo: String) throws -> URL {
-        var texto = crudo.trimmingCharacters(in: .whitespacesAndNewlines)
-        if texto.lowercased().hasSuffix(".ts") {
-            texto = String(texto.dropLast(3)) + ".m3u8"
-        }
+        let texto = crudo.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let url = URL(string: texto) else { throw FalloApp.mensaje("El enlace de vídeo no es válido") }
         return url
     }

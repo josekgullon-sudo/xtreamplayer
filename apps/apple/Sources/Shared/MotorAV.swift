@@ -34,10 +34,11 @@ final class MotorAV: ObservableObject, MotorReproductor {
         reproductor.isMuted = false
         reproductor.volume = 1
         var cabeceras: [String: String] = [:]
-        if let galleta, !galleta.isEmpty {
+        if let cookie = FormatosReproduccion.galletaPara(url, galleta) {
             // El vale de /api/proxy va atado a la sesión. AVPlayer no siempre
             // reenvía la galleta del almacén compartido, así que se pone aquí.
-            cabeceras["Cookie"] = galleta
+            // Solo hacia totalplayer.app: la lista del usuario no debe verla.
+            cabeceras["Cookie"] = cookie
         }
         // El mismo User-Agent que la descarga de la lista: hay paneles que
         // cortan el vídeo si el cliente no se presenta como un reproductor.

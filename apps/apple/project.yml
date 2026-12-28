@@ -13,6 +13,9 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     CODE_SIGN_STYLE: Automatic
     TARGETED_DEVICE_FAMILY: "1,2"
+packages:
+  VLCKit:
+    path: Vendor/VLCKit
 targets:
   TotalPlayer:
     type: application
@@ -25,6 +28,8 @@ targets:
       - path: Assets.xcassets
       - path: PrivacyInfo.xcprivacy
         buildPhase: resources
+    dependencies:
+      - package: VLCKit
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.totalplayer.ios
@@ -72,6 +77,8 @@ targets:
       - path: Assets.xcassets
       - path: PrivacyInfo.xcprivacy
         buildPhase: resources
+    dependencies:
+      - package: VLCKit
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.totalplayer.tvos

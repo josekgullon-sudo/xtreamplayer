@@ -18,14 +18,14 @@ enum FormatosReproduccion {
         noNativos.contains(extensionDe(url, ext: ext))
     }
 
-    /// El conversor ya existe en el servidor: reenvuelve a HLS y pasa el
-    /// audio a AAC. No hace falta desplegar nada nuevo para usarlo.
-    static func urlConversor(vale: String, recodificar: Bool = false) -> URL? {
-        var partes = URLComponents(url: ClienteCasa.casa.appendingPathComponent("api/remux"), resolvingAgainstBaseURL: false)
-        var items = [URLQueryItem(name: "v", value: vale)]
-        if recodificar { items.append(URLQueryItem(name: "transcodificar", value: "1")) }
-        partes?.queryItems = items
-        return partes?.url
+    /// La cookie de sesión solo puede salir hacia totalplayer.app. Si se
+    /// pega a la URL del proveedor, la línea del cliente viaja a un
+    /// servidor que no es el nuestro.
+    static func galletaPara(_ url: URL, _ galleta: String?) -> String? {
+        guard let galleta, !galleta.isEmpty else { return nil }
+        let host = url.host?.lowercased() ?? ""
+        guard host == "totalplayer.app" || host.hasSuffix(".totalplayer.app") else { return nil }
+        return galleta
     }
 }
 
