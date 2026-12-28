@@ -94,7 +94,7 @@ actor ClienteCasa {
         return String(data: datos, encoding: .utf8) ?? ""
     }
 
-    func enlaceParaVer(clase: String, id: String, ext: String) async throws -> URL {
+    func enlaceParaVer(clase: String, id: String, ext: String) async throws -> EnlaceVideo {
         restaurarGalleta()
         var cuerpo: [String: String] = ["clase": clase, "id": id]
         if !ext.isEmpty { cuerpo["ext"] = ext }
@@ -104,13 +104,33 @@ actor ClienteCasa {
         guard let crudo = json["url"] as? String, !crudo.isEmpty else {
             throw FalloApp.mensaje("No hemos podido abrir esto. Prueba con otro.")
         }
+        let url: URL
         if crudo.hasPrefix("/") {
-            return URL(string: crudo, relativeTo: Self.casa)!.absoluteURL
-        }
-        guard let url = URL(string: crudo) else {
+            url = URL(string: crudo, relativeTo: Self.casa)!.absoluteURL
+        } else if let absoluta = URL(string: crudo) {
+            url = absoluta
+        } else {
             throw FalloApp.mensaje("El enlace de vídeo no es válido")
         }
-        return url
+        let vale = json["vale"] as? String
+        return EnlaceVideo(url: url, vale: vale?.isEmpty == false ? vale : nil)
+    }
+
+    /// Vale para una dirección de una lista propia. El conversor del
+    /// servidor solo acepta vales, no la URL en claro.
+    func vale(para url: URL) async -> String? {
+        do {
+            let (datos, respuesta) = try await pedir("/api/tele/vale", metodo: "POST", json: ["url": url.absoluteString])
+            let codigo = (respuesta as? HTTPURLResponse)?.statusCode ?? 0
+            guard (200..<300).contains(codigo),
+                  let json = try? objeto(datos),
+                  let vale = json["vale"] as? String,
+                  !vale.isEmpty
+            else { return nil }
+            return vale
+        } catch {
+            return nil
+        }
     }
 
     func leerVistos() async throws -> [Visto] {

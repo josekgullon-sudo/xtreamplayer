@@ -22,7 +22,9 @@ enum ClienteXtream {
         componentes?.queryItems = items
         guard let url = componentes?.url else { throw FalloApp.mensaje("Servidor inválido") }
         var peticion = URLRequest(url: url)
-        peticion.timeoutInterval = 90
+        // Un get_vod_streams de un panel grande pasa de los 90 s. Si se
+        // corta, Cine queda vacío y el directo, que es más corto, sí llega.
+        peticion.timeoutInterval = 180
         // Muchos paneles IPTV solo contestan si el cliente se presenta como VLC
         peticion.setValue("VLC/3.0.20 LibVLC/3.0.20", forHTTPHeaderField: "User-Agent")
         let (datos, respuesta) = try await URLSession.shared.data(for: peticion)
@@ -174,29 +176,37 @@ enum LecturaCatalogo {
 
     static func episodios(_ json: Any) -> [Episodio] {
         guard let objeto = json as? [String: Any] else { return [] }
-        let temporadas = objeto["episodes"] as? [String: Any] ?? [:]
         var salida: [Episodio] = []
-        for (temporada, valor) in temporadas {
-            let lista = valor as? [[String: Any]] ?? []
-            for fila in lista {
-                let id = texto(fila["id"])
-                guard !id.isEmpty else { continue }
-                let info = fila["info"] as? [String: Any] ?? [:]
-                salida.append(
-                    Episodio(
-                        id: id,
-                        nombre: texto(fila["title"]),
-                        temporada: Int(temporada) ?? 0,
-                        numero: Int(texto(fila["episode_num"])) ?? 0,
-                        extensionContenedor: texto(fila["container_extension"]),
-                        cartel: texto(info["movie_image"]),
-                        sinopsis: texto(info["plot"]),
-                        duracion: duracionDe(texto(info["duration"]), segundos: texto(info["duration_secs"]))
-                    )
-                )
+        // Unos paneles mandan `episodes` por temporada; otros, una lista
+        // plana. Si solo se lee el diccionario, la serie abre sin capítulos.
+        if let plano = objeto["episodes"] as? [[String: Any]] {
+            for fila in plano { if let ep = episodio(fila, temporada: texto(fila["season"])) { salida.append(ep) } }
+        } else {
+            let temporadas = objeto["episodes"] as? [String: Any] ?? [:]
+            for (temporada, valor) in temporadas {
+                let lista = filas(valor)
+                for fila in lista {
+                    if let ep = episodio(fila, temporada: temporada) { salida.append(ep) }
+                }
             }
         }
         return salida.sorted { ($0.temporada, $0.numero) < ($1.temporada, $1.numero) }
+    }
+
+    private static func episodio(_ fila: [String: Any], temporada: String) -> Episodio? {
+        let id = texto(fila["id"])
+        guard !id.isEmpty else { return nil }
+        let info = fila["info"] as? [String: Any] ?? [:]
+        return Episodio(
+            id: id,
+            nombre: texto(fila["title"]),
+            temporada: Int(temporada) ?? Int(texto(fila["season"])) ?? 0,
+            numero: Int(texto(fila["episode_num"])) ?? 0,
+            extensionContenedor: texto(fila["container_extension"]),
+            cartel: texto(info["movie_image"]),
+            sinopsis: texto(info["plot"]),
+            duracion: duracionDe(texto(info["duration"]), segundos: texto(info["duration_secs"]))
+        )
     }
 
     static func guia(_ json: Any) -> [ProgramaGuia] {
@@ -212,8 +222,22 @@ enum LecturaCatalogo {
         }
     }
 
-    private static func filas(_ json: Any) -> [[String: Any]] {
-        json as? [[String: Any]] ?? []
+    /// Unos paneles mandan un array; otros, un objeto con las filas dentro
+    /// o indexadas por número. Leer solo el array deja Cine y Series vacíos
+    /// aunque el directo, que casi siempre es array, sí aparezca.
+    static func filas(_ json: Any) -> [[String: Any]] {
+        if let lista = json as? [[String: Any]] { return lista }
+        if let lista = json as? [Any] {
+            return lista.compactMap { $0 as? [String: Any] }
+        }
+        guard let objeto = json as? [String: Any] else { return [] }
+        for clave in ["streams", "movies", "series", "vod", "available_channels", "js"] {
+            let dentro = filas(objeto[clave] as Any)
+            if !dentro.isEmpty { return dentro }
+        }
+        let valores = objeto.values.compactMap { $0 as? [String: Any] }
+        if valores.count == objeto.count, !valores.isEmpty { return valores }
+        return []
     }
 
     private static func texto(_ valor: Any?) -> String {

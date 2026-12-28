@@ -108,7 +108,12 @@ enum ClasificadorM3U {
         }
 
         // Un episodio suelto en un grupo genérico: «Nombre S01E02».
-        if fichaSerie(nombre).temporada > 0 { return .serie }
+        // El respaldo de fichaSerie devolvía temporada 1 aunque el nombre
+        // no trajera episodio, y un canal sin /live/ acababa en Series.
+        // En una lista de internet eso deja Cine vacío y Series llenas
+        // de canales que no se pueden abrir.
+        let ficha = fichaSerie(nombre)
+        if ficha.temporada > 0 && ficha.numero > 0 { return .serie }
         return .directo
     }
 
@@ -138,7 +143,7 @@ enum ClasificadorM3U {
             let serie = String(nombre[r1]).trimmingCharacters(in: CharacterSet(charactersIn: " -._"))
             return (serie.isEmpty ? nombre : serie, Int(nombre[r2]) ?? 1, Int(nombre[r3]) ?? 0, nombre)
         }
-        return (nombre, 1, 0, nombre)
+        return (nombre, 0, 0, nombre)
     }
 
     private static func extensionDe(_ url: String, porDefecto: String) -> String {

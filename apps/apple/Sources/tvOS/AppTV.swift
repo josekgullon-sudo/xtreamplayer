@@ -4,6 +4,10 @@ import SwiftUI
 struct AppTV: App {
     @StateObject private var sesion = SesionApp()
 
+    init() {
+        SesionAudio.preparar()
+    }
+
     var body: some Scene {
         WindowGroup {
             RaizVista()

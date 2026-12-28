@@ -13,6 +13,7 @@ struct ReproductorVista: View {
     @State private var audios: [String] = []
     @State private var subtitulos: [String] = []
     @State private var mandos = true
+    @State private var usoConversor = false
 
     var body: some View {
         ZStack {
@@ -130,11 +131,19 @@ struct ReproductorVista: View {
         .onTapGesture { mandos.toggle() }
         .onAppear {
             if !VistaPrevia.activa {
-                motor.cargar(url: pedido.url, galleta: pedido.galleta)
-                motor.reproducir()
+                arrancar(conConversor: FormatosReproduccion.necesitaConversor(pedido.url, ext: pedido.visto.extensionContenedor))
             }
         }
+        .onChange(of: motor.fallo) { _, fallo in
+            if fallo != nil { probarConversor() }
+        }
         .task {
+            // Si el directo enseña imagen y no trae pista de audio, AVPlayer
+            // no ha podido con el códec. El conversor lo pasa a AAC.
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            if !VistaPrevia.activa, motor.fallo == nil, motor.tieneVideo(), !motor.tieneAudio() {
+                probarConversor()
+            }
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 15_000_000_000)
                 await guardar(forzar: false)
@@ -146,6 +155,23 @@ struct ReproductorVista: View {
         #if os(iOS)
         .statusBarHidden(true)
         #endif
+    }
+
+    private func arrancar(conConversor: Bool) {
+        if conConversor, let vale = pedido.vale, let url = FormatosReproduccion.urlConversor(vale: vale) {
+            usoConversor = true
+            motor.cargar(url: url, galleta: pedido.galleta)
+        } else {
+            motor.cargar(url: pedido.url, galleta: pedido.galleta)
+        }
+        motor.reproducir()
+    }
+
+    private func probarConversor() {
+        guard !usoConversor, let vale = pedido.vale, let url = FormatosReproduccion.urlConversor(vale: vale) else { return }
+        usoConversor = true
+        motor.cargar(url: url, galleta: pedido.galleta)
+        motor.reproducir()
     }
 
     private func guardar(forzar: Bool) async {

@@ -182,35 +182,15 @@ final class SesionApp: ObservableObject {
                 aplicar(ClasificadorM3U.clasificar(entradas))
             } else if origen == .gestionada {
                 etapaCarga = "Cargando directo, cine y series…"
-                async let cats = ClienteCasa.compartido.catalogoXtream(accion: "get_live_categories")
-                async let vivos = ClienteCasa.compartido.catalogoXtream(accion: "get_live_streams")
-                async let catsCine = ClienteCasa.compartido.catalogoXtream(accion: "get_vod_categories")
-                async let cine = ClienteCasa.compartido.catalogoXtream(accion: "get_vod_streams")
-                async let catsSerie = ClienteCasa.compartido.catalogoXtream(accion: "get_series_categories")
-                async let listaSeries = ClienteCasa.compartido.catalogoXtream(accion: "get_series")
-                canales = LecturaCatalogo.canales(try await vivos)
-                peliculas = LecturaCatalogo.titulos(try await cine, clase: .pelicula)
-                series = LecturaCatalogo.titulos(try await listaSeries, clase: .serie)
-                categoriasDirecto = LecturaCatalogo.conCuentas(LecturaCatalogo.categorias(try await cats), ids: canales.map(\.categoriaId))
-                categoriasCine = LecturaCatalogo.conCuentas(LecturaCatalogo.categorias(try await catsCine), ids: peliculas.map(\.categoriaId))
-                categoriasSeries = LecturaCatalogo.conCuentas(LecturaCatalogo.categorias(try await catsSerie), ids: series.map(\.categoriaId))
-                episodiosM3U = [:]
+                // Cada bloque por su lado: si el VOD tarda o el panel lo
+                // manda raro, el directo que ya llegó no se tira. En la
+                // compilación 14 un fallo de cine dejaba también las series
+                // sin pintar, aunque los canales sí se vieran.
+                await cargarXtreamGestionado()
                 vistos = (try? await ClienteCasa.compartido.leerVistos()) ?? []
             } else if let creds = leerCredenciales() {
                 etapaCarga = "Cargando directo, cine y series…"
-                async let cats = ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: "get_live_categories")
-                async let vivos = ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: "get_live_streams")
-                async let catsCine = ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: "get_vod_categories")
-                async let cine = ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: "get_vod_streams")
-                async let catsSerie = ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: "get_series_categories")
-                async let listaSeries = ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: "get_series")
-                canales = LecturaCatalogo.canales(try await vivos)
-                peliculas = LecturaCatalogo.titulos(try await cine, clase: .pelicula)
-                series = LecturaCatalogo.titulos(try await listaSeries, clase: .serie)
-                categoriasDirecto = LecturaCatalogo.conCuentas(LecturaCatalogo.categorias(try await cats), ids: canales.map(\.categoriaId))
-                categoriasCine = LecturaCatalogo.conCuentas(LecturaCatalogo.categorias(try await catsCine), ids: peliculas.map(\.categoriaId))
-                categoriasSeries = LecturaCatalogo.conCuentas(LecturaCatalogo.categorias(try await catsSerie), ids: series.map(\.categoriaId))
-                episodiosM3U = [:]
+                await cargarXtreamPropio(creds)
             }
             if canales.isEmpty && peliculas.isEmpty && series.isEmpty && aviso.isEmpty {
                 aviso = "La lista se ha abierto, pero no trae canales, películas ni series."
@@ -221,6 +201,86 @@ final class SesionApp: ObservableObject {
         // La portada ya se puede pintar con lo del panel. TMDB llega después
         // y refresca fondos, sinopsis y géneros, igual que en la web.
         Task { await enriquecerPortadas() }
+    }
+
+    private func cargarXtreamGestionado() async {
+        async let cats = ClienteCasa.compartido.catalogoXtream(accion: "get_live_categories")
+        async let vivos = ClienteCasa.compartido.catalogoXtream(accion: "get_live_streams")
+        async let catsCine = ClienteCasa.compartido.catalogoXtream(accion: "get_vod_categories")
+        async let cine = ClienteCasa.compartido.catalogoXtream(accion: "get_vod_streams")
+        async let catsSerie = ClienteCasa.compartido.catalogoXtream(accion: "get_series_categories")
+        async let listaSeries = ClienteCasa.compartido.catalogoXtream(accion: "get_series")
+        let rVivos: Result<Any, Error>
+        do { rVivos = .success(try await vivos) } catch { rVivos = .failure(error) }
+        let rCats: Result<Any, Error>
+        do { rCats = .success(try await cats) } catch { rCats = .failure(error) }
+        let rCine: Result<Any, Error>
+        do { rCine = .success(try await cine) } catch { rCine = .failure(error) }
+        let rCatsCine: Result<Any, Error>
+        do { rCatsCine = .success(try await catsCine) } catch { rCatsCine = .failure(error) }
+        let rSeries: Result<Any, Error>
+        do { rSeries = .success(try await listaSeries) } catch { rSeries = .failure(error) }
+        let rCatsSerie: Result<Any, Error>
+        do { rCatsSerie = .success(try await catsSerie) } catch { rCatsSerie = .failure(error) }
+        await aplicarXtream(vivos: rVivos, cats: rCats, cine: rCine, catsCine: rCatsCine, listaSeries: rSeries, catsSerie: rCatsSerie)
+    }
+
+    private func cargarXtreamPropio(_ creds: CredencialesPropias) async {
+        async let cats = ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: "get_live_categories")
+        async let vivos = ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: "get_live_streams")
+        async let catsCine = ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: "get_vod_categories")
+        async let cine = ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: "get_vod_streams")
+        async let catsSerie = ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: "get_series_categories")
+        async let listaSeries = ClienteXtream.pedir(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, accion: "get_series")
+        let rVivos: Result<Any, Error>
+        do { rVivos = .success(try await vivos) } catch { rVivos = .failure(error) }
+        let rCats: Result<Any, Error>
+        do { rCats = .success(try await cats) } catch { rCats = .failure(error) }
+        let rCine: Result<Any, Error>
+        do { rCine = .success(try await cine) } catch { rCine = .failure(error) }
+        let rCatsCine: Result<Any, Error>
+        do { rCatsCine = .success(try await catsCine) } catch { rCatsCine = .failure(error) }
+        let rSeries: Result<Any, Error>
+        do { rSeries = .success(try await listaSeries) } catch { rSeries = .failure(error) }
+        let rCatsSerie: Result<Any, Error>
+        do { rCatsSerie = .success(try await catsSerie) } catch { rCatsSerie = .failure(error) }
+        await aplicarXtream(vivos: rVivos, cats: rCats, cine: rCine, catsCine: rCatsCine, listaSeries: rSeries, catsSerie: rCatsSerie)
+    }
+
+    /// Aplica lo que haya llegado. Un bloque caído no borra los demás.
+    private func aplicarXtream(
+        vivos: Result<Any, Error>,
+        cats: Result<Any, Error>,
+        cine: Result<Any, Error>,
+        catsCine: Result<Any, Error>,
+        listaSeries: Result<Any, Error>,
+        catsSerie: Result<Any, Error>
+    ) async {
+        var fallos: [String] = []
+        switch vivos {
+        case .success(let json): canales = LecturaCatalogo.canales(json)
+        case .failure(let error): fallos.append(error.localizedDescription)
+        }
+        switch cine {
+        case .success(let json): peliculas = LecturaCatalogo.titulos(json, clase: .pelicula)
+        case .failure(let error): fallos.append(error.localizedDescription)
+        }
+        switch listaSeries {
+        case .success(let json): series = LecturaCatalogo.titulos(json, clase: .serie)
+        case .failure(let error): fallos.append(error.localizedDescription)
+        }
+        let catsDirecto = (try? cats.get()).map(LecturaCatalogo.categorias) ?? []
+        let catsPelis = (try? catsCine.get()).map(LecturaCatalogo.categorias) ?? []
+        let catsSeries = (try? catsSerie.get()).map(LecturaCatalogo.categorias) ?? []
+        categoriasDirecto = LecturaCatalogo.conCuentas(catsDirecto, ids: canales.map(\.categoriaId))
+        categoriasCine = LecturaCatalogo.conCuentas(catsPelis, ids: peliculas.map(\.categoriaId))
+        categoriasSeries = LecturaCatalogo.conCuentas(catsSeries, ids: series.map(\.categoriaId))
+        episodiosM3U = [:]
+        if peliculas.isEmpty && series.isEmpty && !canales.isEmpty {
+            aviso = fallos.first ?? "Los canales han cargado, pero el cine y las series no. Vuelve a entrar o revisa la lista."
+        } else if let primero = fallos.first, canales.isEmpty && peliculas.isEmpty && series.isEmpty {
+            aviso = primero
+        }
     }
 
     func aplicar(_ catalogo: ClasificadorM3U.Catalogo) {
@@ -397,6 +457,7 @@ final class SesionApp: ObservableObject {
                 titulo: titulo,
                 url: URL(string: "https://example.invalid/vista-previa")!,
                 galleta: nil,
+                vale: nil,
                 visto: Visto(
                     llave: llave, titulo: titulo, cartel: cartel,
                     clase: claseLocal == .directo ? "live" : "vod",
@@ -408,12 +469,13 @@ final class SesionApp: ObservableObject {
             return
         }
         do {
-            let url = try await resolverURL(claseAPI: claseAPI, id: id, ext: ext, urlPropia: urlPropia)
-            let galleta = origen == .gestionada ? await ClienteCasa.compartido.galletaParaVideo() : nil
+            let resuelto = try await resolverURL(claseAPI: claseAPI, id: id, ext: ext, urlPropia: urlPropia)
+            let galleta = await ClienteCasa.compartido.galletaParaVideo()
             reproduciendo = PedidoReproduccion(
                 titulo: titulo,
-                url: url,
+                url: resuelto.url,
                 galleta: galleta,
+                vale: resuelto.vale,
                 visto: Visto(
                     llave: llave,
                     titulo: titulo,
@@ -434,9 +496,11 @@ final class SesionApp: ObservableObject {
         }
     }
 
-    private func resolverURL(claseAPI: String, id: String, ext: String, urlPropia: String) async throws -> URL {
+    private func resolverURL(claseAPI: String, id: String, ext: String, urlPropia: String) async throws -> EnlaceVideo {
         if !urlPropia.isEmpty {
-            return try urlReproducible(urlPropia)
+            let url = try urlReproducible(urlPropia)
+            let vale = await ClienteCasa.compartido.vale(para: url)
+            return EnlaceVideo(url: url, vale: vale)
         }
         if origen == .gestionada {
             return try await ClienteCasa.compartido.enlaceParaVer(clase: claseAPI, id: id, ext: ext)
@@ -452,7 +516,8 @@ final class SesionApp: ObservableObject {
             url = ClienteXtream.urlDirecto(servidor: creds.servidor, usuario: creds.usuario, clave: creds.clave, id: id)
         }
         guard let url else { throw FalloApp.mensaje("No se ha podido armar el enlace") }
-        return url
+        let vale = await ClienteCasa.compartido.vale(para: url)
+        return EnlaceVideo(url: url, vale: vale)
     }
 
     /// AVPlayer no abre MPEG-TS suelto. Los paneles Xtream sirven el mismo
@@ -501,6 +566,13 @@ struct PedidoReproduccion: Identifiable {
     var titulo: String
     var url: URL
     var galleta: String?
+    /// Vale del servidor para el conversor. Vacío si no se pudo pedir.
+    var vale: String? = nil
     var visto: Visto
     var esDirecto: Bool = false
+}
+
+struct EnlaceVideo {
+    var url: URL
+    var vale: String?
 }

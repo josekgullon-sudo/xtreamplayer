@@ -30,6 +30,9 @@ final class MotorAV: ObservableObject, MotorReproductor {
         fallo = nil
         grupoAudio = nil
         grupoSubtitulos = nil
+        SesionAudio.preparar()
+        reproductor.isMuted = false
+        reproductor.volume = 1
         var cabeceras: [String: String] = [:]
         if let galleta, !galleta.isEmpty {
             // El vale de /api/proxy va atado a la sesión. AVPlayer no siempre
@@ -59,7 +62,25 @@ final class MotorAV: ObservableObject, MotorReproductor {
         Task { await cargarPistas(de: item) }
     }
 
-    func reproducir() { reproductor.play() }
+    func reproducir() {
+        SesionAudio.preparar()
+        reproductor.isMuted = false
+        reproductor.volume = 1
+        reproductor.play()
+    }
+
+    /// HLS a veces dice que puede reproducirse y no enseña pistas hasta
+    /// que arranca. Si hay imagen y ninguna pista de audio, el canal se
+    /// oye mudo: MP2 y AC3 de muchos paneles no los saca AVPlayer.
+    func tieneAudio() -> Bool {
+        guard let item = reproductor.currentItem else { return false }
+        return item.tracks.contains { $0.assetTrack?.mediaType == .audio && $0.isEnabled }
+    }
+
+    func tieneVideo() -> Bool {
+        guard let item = reproductor.currentItem else { return false }
+        return item.tracks.contains { $0.assetTrack?.mediaType == .video }
+    }
     func pausar() { reproductor.pause() }
 
     func saltar(a segundo: Double) {
