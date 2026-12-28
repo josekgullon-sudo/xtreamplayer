@@ -302,6 +302,50 @@ struct TarjetaCanal: View {
     }
 }
 
+/// Pastillas que pasan a la línea siguiente cuando no caben. Un
+/// `ScrollView` horizontal las cortaba en el borde de la ficha.
+struct FlujoPastillas: Layout {
+    var espacio: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        colocar(en: proposal.width ?? 0, subviews: subviews).tamano
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let plano = colocar(en: bounds.width, subviews: subviews)
+        for (indice, sub) in subviews.enumerated() {
+            sub.place(
+                at: CGPoint(x: bounds.minX + plano.origenes[indice].x, y: bounds.minY + plano.origenes[indice].y),
+                proposal: ProposedViewSize(plano.tamanos[indice])
+            )
+        }
+    }
+
+    private func colocar(en ancho: CGFloat, subviews: Subviews) -> (tamano: CGSize, origenes: [CGPoint], tamanos: [CGSize]) {
+        var origenes: [CGPoint] = []
+        var tamanos: [CGSize] = []
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var fila: CGFloat = 0
+        var usado: CGFloat = 0
+        for sub in subviews {
+            let tam = sub.sizeThatFits(.unspecified)
+            if x > 0, ancho > 0, x + tam.width > ancho {
+                y += fila + espacio
+                x = 0
+                fila = 0
+            }
+            origenes.append(CGPoint(x: x, y: y))
+            tamanos.append(tam)
+            x += tam.width + espacio
+            fila = max(fila, tam.height)
+            usado = max(usado, x - espacio)
+        }
+        let anchoFinal = ancho > 0 ? ancho : usado
+        return (CGSize(width: anchoFinal, height: y + fila), origenes, tamanos)
+    }
+}
+
 struct TarjetaTitulo: View {
     let titulo: Titulo
     var favorito: Bool = false
@@ -349,10 +393,14 @@ struct TarjetaTitulo: View {
                         .padding(.bottom, 2)
                 }
             }
+            // Sin reservar las dos líneas, «Las horas quietas» bajaba y
+            // «Barrio Norte» quedaba más arriba: los títulos similares
+            // no compartían la misma base.
             Text(titulo.nombre)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Tema.texto)
-                .lineLimit(2)
+                .lineLimit(2, reservesSpace: true)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
         }
         #if os(tvOS)
         .focusable()

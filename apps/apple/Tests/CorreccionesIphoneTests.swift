@@ -71,6 +71,17 @@ final class CorreccionesIphoneTests: XCTestCase {
         XCTAssertTrue(filas.contains { $0.titulo == "Drama" })
     }
 
+    func testDatosDeNoParteLaDuracionDeLaSerie() {
+        let serie = Titulo(
+            id: "s1", nombre: "Cables", cartel: "x", categoriaId: "s",
+            extensionContenedor: "", clase: .serie,
+            anio: "2026", nota: "8.5", generos: "Suspense", duracion: "46 min/ep"
+        )
+        let texto = PortadaCatalogo.datosDe(serie)
+        XCTAssertTrue(texto.contains("46\u{00A0}min/ep"))
+        XCTAssertFalse(texto.contains("46 min/ep"))
+    }
+
     func testCoverBigTambienCuentaComoCaratulaEnUnPanelReal() {
         let json: [[String: Any]] = (1...8).map { i in
             [

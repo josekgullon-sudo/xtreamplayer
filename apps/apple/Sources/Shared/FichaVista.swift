@@ -130,14 +130,14 @@ struct FichaSerieVista: View {
                 CabeceraFicha(titulo: actual, simbolo: "play.rectangle.on.rectangle")
                 VStack(alignment: .leading, spacing: 12) {
                     Text(actual.nombre).font(.largeTitle.weight(.bold))
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            if !actual.nota.isEmpty { pastillaSerie("★ \(actual.nota.replacingOccurrences(of: ".", with: ","))") }
-                            if !actual.anio.isEmpty { pastillaSerie(actual.anio) }
-                            if !actual.duracion.isEmpty { pastillaSerie(actual.duracion) }
-                            if !actual.generos.isEmpty { pastillaSerie(actual.generos) }
-                            pastillaSerie(subtitulo)
-                        }
+                    // En una sola fila «2 temporadas» se cortaba en el borde
+                    // derecho. Si no caben, las pastillas bajan enteras.
+                    FlujoPastillas(espacio: 8) {
+                        if !actual.nota.isEmpty { pastillaSerie("★ \(actual.nota.replacingOccurrences(of: ".", with: ","))") }
+                        if !actual.anio.isEmpty { pastillaSerie(actual.anio) }
+                        if !actual.duracion.isEmpty { pastillaSerie(actual.duracion) }
+                        if !actual.generos.isEmpty { pastillaSerie(actual.generos) }
+                        pastillaSerie(subtitulo)
                     }
                     if !actual.sinopsis.isEmpty {
                         Text(actual.sinopsis).foregroundStyle(Tema.textoDim)

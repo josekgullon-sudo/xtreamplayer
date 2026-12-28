@@ -145,6 +145,8 @@ struct HeroeInicio: View {
                         Text(PortadaCatalogo.datosDe(titulo))
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.white.opacity(0.85))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                     }
                     if !titulo.sinopsis.isEmpty {
                         Text(titulo.sinopsis).font(.subheadline).lineLimit(2).foregroundStyle(.white.opacity(0.85))

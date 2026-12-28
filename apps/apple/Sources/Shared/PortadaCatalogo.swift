@@ -110,7 +110,11 @@ enum PortadaCatalogo {
             partes.append("★ \(titulo.nota.replacingOccurrences(of: ".", with: ","))")
         }
         if !titulo.generos.isEmpty { partes.append(titulo.generos) }
-        if !titulo.duracion.isEmpty { partes.append(titulo.duracion) }
+        if !titulo.duracion.isEmpty {
+            // El espacio normal partía «46 min/ep» y dejaba «min/ep» sola
+            // debajo del banner de Series.
+            partes.append(titulo.duracion.replacingOccurrences(of: " ", with: "\u{00A0}"))
+        }
         return partes.joined(separator: "   ·   ")
     }
 
