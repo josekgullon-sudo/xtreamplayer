@@ -198,7 +198,9 @@ export default function FaqPage() {
       <main className="section pagina escena">
         <div className="container">
           <h1 className="section-title">Preguntas frecuentes</h1>
-          <p className="section-sub">Si no encuentras tu respuesta, escríbenos.</p>
+          <p className="section-sub">
+            Si no encuentras tu respuesta, mira <Link href="/sobre">quién está detrás y cómo escribirnos</Link>.
+          </p>
           {/* Entran escalonadas, y solo las ocho primeras se escalonan: a
               partir de ahí el retraso se nota como que la página va lenta */}
           <div className="faq-list">

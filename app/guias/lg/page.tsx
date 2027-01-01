@@ -13,6 +13,8 @@ export default function GuiaLgPage() {
   return (
     <GuiaPublica
       ruta="/guias/lg"
+      publicada="2026-12-27"
+      modificada="2027-01-01"
       titulo="Ver TOTALplayer en un televisor LG"
       entradilla="Las teles LG usan webOS, no Android. Hoy se abre el reproductor en el navegador de la tele. La aplicación webOS está hecha y espera publicación en la tienda de LG."
       captura={{
@@ -56,6 +58,10 @@ export default function GuiaLgPage() {
           q: "¿Puedo poner un Fire TV o un Chromecast con Google TV?",
           a: "Sí. Entonces sigues la guía de Android TV y Fire TV. La LG solo muestra la imagen.",
         },
+        {
+          q: "No encuentro el navegador en la Content Store",
+          a: "En webOS el navegador a veces está oculto o hay que buscarlo como «Web Browser». Si tu modelo no lo trae o va muy justo de memoria, un Fire TV Stick o un Chromecast con Google TV evita pelearse con el navegador de la tele.",
+        },
       ]}
       relacionados={[
         { href: "/tv", texto: "Abrir el reproductor de tele" },
@@ -65,7 +71,10 @@ export default function GuiaLgPage() {
       ]}
     >
       <p className="guia-nota">
-        Un APK no se instala en webOS. Si alguien te pasa totalplayer.app/apk/tv, ese archivo es
+        webOS no ejecuta APK ni paquetes de Android. El mando Magic mueve un puntero por la
+        pantalla: en /tv conviene aparcarlo y usar las flechas, porque el puntero se come el
+        foco. En modelos con poca memoria el navegador cierra pestañas solo; si pasa, deja
+        abierta solo la del reproductor. Un archivo totalplayer.app/apk/tv no sirve aquí: es
         para Android TV y Fire TV. En LG, <Link href="/tv">abre /tv</Link>.
       </p>
     </GuiaPublica>

@@ -28,8 +28,9 @@ export default function MovilPage() {
         <div className="container">
           <h1 className="section-title">En el móvil y en la tablet</h1>
           <p className="section-sub">
-            No hay que descargar nada de ninguna tienda: se añade a la pantalla de inicio y a partir de ahí se
-            abre como cualquier otra aplicación, con su icono y a pantalla completa.
+            En iPhone y iPad se añade a la pantalla de inicio desde Safari. En Android puedes hacer lo
+            mismo desde Chrome o instalar el APK, que queda con su icono. En ningún caso hace falta
+            una tienda. TOTALplayer no incluye canales ni listas: solo reproduce lo que ya tienes.
           </p>
 
           <div className="marcas marcas-centro marcas-sub">
@@ -69,6 +70,8 @@ export default function MovilPage() {
               </ol>
               <p className="pasos-nota">
                 Muchos móviles lo ofrecen solos con un aviso abajo la segunda vez que entras.
+                También puedes instalar el <a href="/apk/movil">APK de Android</a>: es la misma
+                aplicación que en la tele, adaptada a la pantalla del teléfono.
               </p>
             </div>
           </div>

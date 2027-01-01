@@ -19,6 +19,13 @@ export const metadata: Metadata = {
   description:
     "Reproduce tu lista IPTV en el navegador: TV en directo, películas y series desde tu cuenta Xtream Codes o URL M3U. Gratis y sin instalar nada.",
   alternates: { canonical: "/player" },
+  /*
+   * La cáscara del reproductor casi no tiene texto rastreable: el HTML
+   * llega con el formulario de bienvenida y poco más. Indexarla era
+   * ofrecer a Google una página floja. Sigue abierta y enlazada; las
+   * guías cuentan cómo se usa.
+   */
+  robots: { index: false, follow: true },
 };
 
 export default async function PlayerPage({

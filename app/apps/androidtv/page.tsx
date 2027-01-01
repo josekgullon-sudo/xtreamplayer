@@ -13,12 +13,11 @@ export const metadata: Metadata = {
 };
 
 /**
- * La descarga del APK sale solo cuando hay APK. Una página con un botón que
- * no lleva a ninguna parte hace más daño que no tener página: el cliente
- * cree que ha hecho algo mal.
+ * El APK vive en /apk/tv, no en una variable de entorno. Cuando la página
+ * miraba ANDROID_TV_APK_URL y no estaba puesta, decía que no había
+ * aplicación y mandaba al navegador, mientras /apps y la guía ofrecían
+ * la descarga. Un visitante —y Google— veían dos verdades distintas.
  */
-const APK = process.env.ANDROID_TV_APK_URL || "";
-
 export default function AndroidTvPage() {
   return (
     <>
@@ -43,28 +42,21 @@ export default function AndroidTvPage() {
             </span>
           </div>
 
-          {APK ? (
-            <div className="apk-caja">
-              <p className="apk-txt">
-                Descarga el archivo en la tele —o en el móvil y pásalo— e instálalo. Android pedirá permiso
-                para instalar aplicaciones de fuera de la tienda: es normal, y solo hace falta una vez.
-              </p>
-              <a href={APK} className="btn btn-primary">
-                <Icon name="upload" size={16} /> Descargar la aplicación (APK)
-              </a>
-            </div>
-          ) : (
-            <div className="apk-caja">
-              <p className="apk-txt">
-                Todavía no está publicada en Google Play ni en la tienda de Amazon. Mientras tanto, el
-                televisor no se queda sin nada: abre el navegador de la tele y entra aquí. Es exactamente la
-                misma pantalla que lleva dentro la aplicación.
-              </p>
-              <Link href="/tv" className="btn btn-primary">
-                <Icon name="tv" size={16} /> Abrir el reproductor de tele
-              </Link>
-            </div>
-          )}
+          <div className="apk-caja">
+            <p className="apk-txt">
+              Todavía no está en Google Play ni en la tienda de Amazon. El APK sí se puede instalar:
+              descárgalo en la tele —o en el móvil y pásalo—. Android pedirá permiso para aplicaciones
+              de fuera de la tienda: es normal, y solo hace falta una vez. El paso a paso está en la{" "}
+              <Link href="/guias/android-tv-fire-tv">guía de Android TV y Fire TV</Link>.
+            </p>
+            <a href="/apk/tv" className="btn btn-primary">
+              <Icon name="bajar" size={16} /> Descargar la aplicación (APK)
+            </a>
+            <p className="apk-txt" style={{ marginTop: 16 }}>
+              En Downloader, escribe <b>totalplayer.app/apk/tv</b>. Si prefieres no instalar nada,
+              el navegador de la tele abre <Link href="/tv">/tv</Link>.
+            </p>
+          </div>
 
           <h2 className="section-title" style={{ fontSize: 30, marginTop: 76 }}>
             Cómo se activa

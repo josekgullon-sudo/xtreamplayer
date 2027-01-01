@@ -2,6 +2,17 @@ export const SITE_NAME = "TOTALplayer";
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://totalplayer.app";
 export const SITE_DESCRIPTION =
   "Reproductor multimedia multiplataforma para tele, móvil y navegador. Entra con el acceso de tu proveedor o abre tu propia lista. No incluye contenido.";
+
+/*
+ * Quién está detrás. Google y un visitante tienen que poder comprobarlo
+ * sin adivinar: un reproductor IPTV sin responsable visible se parece
+ * demasiado a las webs de contenido a escala que acaban fuera del índice.
+ * El nombre es el de quien opera el servicio; no se inventa una sociedad.
+ */
+export const RESPONSABLE_NOMBRE = "José Carlos Gullón Vides";
+export const CONTACTO_GENERAL = "hello@totalplayer.app";
+export const CONTACTO_PRIVACIDAD = "privacy@totalplayer.app";
+export const CONTACTO_LEGAL = "legal@totalplayer.app";
 export const ADSENSE_CLIENT = process.env.NEXT_PUBLIC_ADSENSE_CLIENT || "";
 /*
  * La medida de Analytics. Por defecto la de producción: un despliegue sin

@@ -6,7 +6,7 @@ import Icon, { IconName } from "@/components/Icon";
 import Aparece from "@/components/Aparece";
 
 export const metadata: Metadata = {
-  title: "Funciones — todo lo que hace TOTALplayer",
+  title: "Funciones: todo lo que hace el reproductor",
   description:
     "Directo con guía y catch-up, cine y series con fichas de TMDB, perfiles, descargas para ver sin conexión, favoritos, buscador y apps para televisor, móvil y ordenador.",
   alternates: { canonical: "/funciones" },

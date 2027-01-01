@@ -12,7 +12,10 @@ import Link from "next/link";
  * Con las dos salidas que de verdad se usan: al reproductor si ya tiene su
  * lista, y a la portada si no.
  */
-export const metadata = { title: "Página no encontrada · TOTALplayer" };
+export const metadata = {
+  title: "Página no encontrada",
+  robots: { index: false, follow: true },
+};
 
 export default function NoEncontrada() {
   return (

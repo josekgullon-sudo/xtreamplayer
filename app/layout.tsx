@@ -4,7 +4,15 @@ import Script from "next/script";
 import "./globals.css";
 import TvModeProvider from "@/components/TvModeProvider";
 import TvHint from "@/components/TvHint";
-import { SITE_NAME, SITE_URL, SITE_DESCRIPTION, ADSENSE_CLIENT, GA_MEASUREMENT_ID } from "@/lib/site";
+import {
+  SITE_NAME,
+  SITE_URL,
+  SITE_DESCRIPTION,
+  ADSENSE_CLIENT,
+  GA_MEASUREMENT_ID,
+  RESPONSABLE_NOMBRE,
+  CONTACTO_GENERAL,
+} from "@/lib/site";
 import { debeMedirEnHost, hostDePeticion } from "@/lib/analitica";
 
 export const metadata: Metadata = {
@@ -24,7 +32,11 @@ export const metadata: Metadata = {
     "m3u8 player online",
     "lista m3u reproductor",
   ],
-  alternates: { canonical: "/" },
+  /*
+   * Sin canonical aquí. El layout lo heredaban el 404, /tv y las cuentas:
+   * Google veía esas URLs como si fueran la portada. Cada página pública
+   * declara el suyo; las privadas no necesitan uno.
+   */
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
@@ -78,6 +90,14 @@ const JSON_LD = {
       name: SITE_NAME,
       url: SITE_URL,
       logo: `${SITE_URL}/icono-512.png`,
+      email: CONTACTO_GENERAL,
+      founder: { "@type": "Person", name: RESPONSABLE_NOMBRE },
+      contactPoint: {
+        "@type": "ContactPoint",
+        email: CONTACTO_GENERAL,
+        contactType: "customer support",
+        availableLanguage: "Spanish",
+      },
     },
     {
       "@type": "WebSite",
@@ -86,23 +106,6 @@ const JSON_LD = {
       inLanguage: "es",
       description: SITE_DESCRIPTION,
       publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
-    },
-    {
-      "@type": "WebApplication",
-      name: SITE_NAME,
-      url: SITE_URL,
-      applicationCategory: "MultimediaApplication",
-      operatingSystem: "Web",
-      description: SITE_DESCRIPTION,
-      offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
-      featureList: [
-        "Reproducción de listas M3U y M3U8",
-        "Compatible con Xtream Codes API",
-        "TV en directo, películas y series",
-        "EPG (guía de programación)",
-        "Favoritos y búsqueda instantánea",
-        "Sin instalación, funciona en el navegador",
-      ],
     },
   ],
 };

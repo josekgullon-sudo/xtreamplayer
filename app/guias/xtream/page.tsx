@@ -13,6 +13,8 @@ export default function GuiaXtreamPage() {
   return (
     <GuiaPublica
       ruta="/guias/xtream"
+      publicada="2026-12-27"
+      modificada="2027-01-01"
       titulo="Cómo configurar Xtream Codes"
       entradilla="Xtream pide tres datos: la dirección del servidor, tu usuario y tu contraseña. Con eso el reproductor carga directo, cine, series y la guía que mande tu proveedor."
       captura={{

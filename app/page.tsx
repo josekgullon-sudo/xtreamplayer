@@ -9,6 +9,7 @@ import EscaparateCapturas from "@/components/EscaparateCapturas";
 import BarraAviso from "@/components/BarraAviso";
 import { listPlans } from "@/lib/provider";
 import { euros } from "@/lib/dinero";
+import { SITE_NAME, SITE_URL, SITE_DESCRIPTION } from "@/lib/site";
 
 /*
  * Lo que se anuncia arriba del todo.
@@ -80,12 +81,34 @@ const faqJsonLd = {
   })),
 };
 
+/* La aplicación se describe aquí, no en el layout: si iba en todas las
+   páginas, el 404 y el panel también se presentaban como el reproductor. */
+const appJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: SITE_NAME,
+  url: SITE_URL,
+  applicationCategory: "MultimediaApplication",
+  operatingSystem: "Web",
+  description: SITE_DESCRIPTION,
+  offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
+  featureList: [
+    "Reproducción de listas M3U y M3U8",
+    "Compatible con Xtream Codes API",
+    "TV en directo, películas y series",
+    "EPG (guía de programación)",
+    "Favoritos y búsqueda instantánea",
+    "Sin instalación, funciona en el navegador",
+  ],
+};
+
 export default function HomePage() {
   const planes = listPlans();
   const primeros = planes.slice(0, 4);
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(appJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
       <BarraAviso aviso={AVISO} />
       <SiteHeader />

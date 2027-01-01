@@ -13,6 +13,8 @@ export default function GuiaM3uPage() {
   return (
     <GuiaPublica
       ruta="/guias/lista-m3u"
+      publicada="2026-12-27"
+      modificada="2027-01-01"
       titulo="Cómo reproducir una lista M3U online"
       entradilla="Si ya tienes un archivo o un enlace M3U, el reproductor web lo abre sin instalar nada. Tú pones la lista; TOTALplayer solo la muestra."
       captura={{

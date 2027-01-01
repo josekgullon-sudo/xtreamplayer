@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import { CONTACTO_PRIVACIDAD, RESPONSABLE_NOMBRE } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Política de privacidad",
@@ -14,7 +16,11 @@ export default function PrivacyPage() {
       <SiteHeader />
       <main className="prose">
         <h1>Política de privacidad</h1>
-        <p>Última actualización: diciembre de 2026</p>
+        <p>Última actualización: enero de 2027</p>
+        <p>
+          El responsable del tratamiento es {RESPONSABLE_NOMBRE}, que opera TOTALplayer. Más
+          contexto en <Link href="/sobre">Sobre TOTALplayer</Link>.
+        </p>
 
         <h2>1. Modo invitado</h2>
         <p>
@@ -49,7 +55,7 @@ export default function PrivacyPage() {
 
         <h2>5. Tus derechos</h2>
         <p>
-          Puedes ejercer tus derechos de acceso, rectificación y supresión escribiendo a privacy@totalplayer.app.
+          Puedes ejercer tus derechos de acceso, rectificación y supresión escribiendo a {CONTACTO_PRIVACIDAD}.
         </p>
       </main>
       <SiteFooter />

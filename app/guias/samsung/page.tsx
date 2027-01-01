@@ -13,6 +13,8 @@ export default function GuiaSamsungPage() {
   return (
     <GuiaPublica
       ruta="/guias/samsung"
+      publicada="2026-12-27"
+      modificada="2027-01-01"
       titulo="Ver TOTALplayer en un televisor Samsung"
       entradilla="Las teles Samsung no llevan Android. Hoy se usa el navegador que ya trae el televisor. La aplicación Tizen está hecha y espera publicación en la tienda de Samsung: no hay un archivo que instalar por tu cuenta."
       captura={{
@@ -56,6 +58,10 @@ export default function GuiaSamsungPage() {
           q: "¿Sirve un Fire TV Stick enchufado a la Samsung?",
           a: "Sí. En ese caso la tele hace de pantalla y quien ejecuta el reproductor es el Fire TV. Sigue la guía de Android TV y Fire TV.",
         },
+        {
+          q: "El navegador de Tizen no abre la página o se cierra",
+          a: "En modelos anteriores a 2017 el navegador de Samsung se queda corto con el vídeo. Prueba a borrar el historial del navegador, o enchufa un Fire TV Stick o un Chromecast con Google TV y usa la aplicación de Android.",
+        },
       ]}
       relacionados={[
         { href: "/tv", texto: "Abrir el reproductor de tele" },
@@ -65,7 +71,11 @@ export default function GuiaSamsungPage() {
       ]}
     >
       <p className="guia-nota">
-        No descargues un APK en una Samsung: ese archivo es para Android. En{" "}
+        En Tizen no se instala un APK ni un archivo .wgt por tu cuenta: Smart Hub solo admite lo
+        que publica la tienda de Samsung. El mando de estas teles mueve el foco con las flechas
+        del pad circular, no con un puntero. Si el modelo es de 2016 o anterior y el navegador
+        no reproduce, el apaño real es un Fire TV Stick, no buscar un instalador. No descargues
+        un APK pensando que es para esta tele: ese archivo es para Android. En{" "}
         <Link href="/apps">Aplicaciones</Link> está cada aparato con su camino.
       </p>
     </GuiaPublica>

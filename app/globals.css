@@ -7264,6 +7264,12 @@ body:has(main.home) .footer-note { color: #475569 !important; }
   margin: 0 0 14px;
   text-align: left;
 }
+.guia-firma {
+  margin: -4px 0 14px;
+  font-size: 13.5px;
+  color: var(--text-faint);
+}
+.guia-firma a { color: var(--text-dim); }
 .guia-entradilla, .guia-aviso, .guia-nota, .guia-pie-indice {
   color: var(--text-dim);
   font-size: 16.5px;

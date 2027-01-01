@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import { CONTACTO_LEGAL, RESPONSABLE_NOMBRE } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Términos de uso",
@@ -15,7 +17,11 @@ export default function TermsPage() {
       <SiteHeader />
       <main className="prose">
         <h1>Términos de uso</h1>
-        <p>Última actualización: julio de 2026</p>
+        <p>Última actualización: enero de 2027</p>
+        <p>
+          El servicio lo opera {RESPONSABLE_NOMBRE}. Quién está detrás y cómo contactar está en{" "}
+          <Link href="/sobre">Sobre TOTALplayer</Link>.
+        </p>
 
         <h2>1. Qué es TOTALplayer</h2>
         <p>
@@ -63,7 +69,7 @@ export default function TermsPage() {
         </p>
 
         <h2>7. Contacto</h2>
-        <p>Para cualquier cuestión legal o notificación de derechos: legal@totalplayer.app</p>
+        <p>Para cualquier cuestión legal o notificación de derechos: {CONTACTO_LEGAL}</p>
       </main>
       <SiteFooter />
     </>

@@ -7,6 +7,8 @@ export const metadata: Metadata = {
   description:
     "Crea tu cuenta de proveedor en TOTALplayer y ofrece a tus clientes un reproductor listo para usar. 7 días de prueba sin tarjeta.",
   alternates: { canonical: "/proveedores/registro" },
+  /* Alta con formulario: útil para quien ya viene, floja para el índice. */
+  robots: { index: false, follow: true },
 };
 
 export default function ProviderRegisterPage() {

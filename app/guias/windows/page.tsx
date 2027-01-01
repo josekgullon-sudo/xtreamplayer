@@ -13,6 +13,8 @@ export default function GuiaWindowsPage() {
   return (
     <GuiaPublica
       ruta="/guias/windows"
+      publicada="2026-12-27"
+      modificada="2027-01-01"
       titulo="TOTALplayer en Windows"
       entradilla="En el ordenador el reproductor va fino en cualquier navegador moderno. En Windows hay además un programa de escritorio: la misma pantalla de la tele, sin barra de direcciones, y las descargas se guardan en el disco."
       captura={{

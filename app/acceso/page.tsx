@@ -7,6 +7,8 @@ export const metadata: Metadata = {
   description:
     "Entra con el usuario y la contraseña que te dio tu proveedor y ve tu lista al instante, o accede a tu panel de proveedor.",
   alternates: { canonical: "/acceso" },
+  /* Formulario de entrada, no una página de contenido. */
+  robots: { index: false, follow: true },
 };
 
 export default async function AccesoPage({

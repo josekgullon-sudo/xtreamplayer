@@ -33,6 +33,7 @@ export default function SiteFooter() {
           </div>
           <div className="footer-col">
             <h4>Legal</h4>
+            <Link href="/sobre">Sobre TOTALplayer</Link>
             <Link href="/legal/terminos">Términos de uso</Link>
             <Link href="/legal/privacidad">Privacidad</Link>
           </div>

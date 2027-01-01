@@ -203,7 +203,9 @@ const check = (n, ok, d = "") => { results.push(ok); console.log(`${ok ? "✅" :
   await p.waitForURL("**/apps/androidtv", { timeout: 10000 });
   const tele = await p.locator("main").innerText();
   check("La de la tele explica cómo se activa", tele.includes("MAC") && tele.includes("código"));
-  check("Y lleva al reproductor de tele mientras no haya aplicación",
+  check("Y ofrece el APK, que es lo que de verdad se instala hoy",
+    (await p.locator("a[href='/apk/tv']").count()) >= 1);
+  check("Y deja el navegador de la tele como alternativa",
     (await p.locator("a[href='/tv']").count()) >= 1);
   /* Sin esta frase, la ficha de Google Play se cae: es el motivo de rechazo
      más habitual en reproductores de este tipo */
@@ -242,11 +244,55 @@ const check = (n, ok, d = "") => { results.push(ok); console.log(`${ok ? "✅" :
   const mapa = await (await fetch(BASE + "/sitemap.xml")).text();
   check("El sitemap incluye las guías nuevas",
     mapa.includes("/guias/lista-m3u") && mapa.includes("/guias/xtream") && mapa.includes("/guias/windows"));
+  check("Y la página de quién está detrás", mapa.includes("/sobre"));
   /* `/proveedores/registro` contiene «/registro»: hay que mirar la URL
      entera, no un trozo, o el alta de proveedor haría fallar esto. */
   check("Y no incluye el login ni el registro de usuario",
     !/<loc>\s*https:\/\/totalplayer\.app\/login\s*<\/loc>/.test(mapa)
       && !/<loc>\s*https:\/\/totalplayer\.app\/registro\s*<\/loc>/.test(mapa));
+  check("Ni el reproductor, ni el acceso, ni el alta de proveedor",
+    !/<loc>\s*https:\/\/totalplayer\.app\/player\s*<\/loc>/.test(mapa)
+      && !/<loc>\s*https:\/\/totalplayer\.app\/acceso\s*<\/loc>/.test(mapa)
+      && !/<loc>\s*https:\/\/totalplayer\.app\/proveedores\/registro\s*<\/loc>/.test(mapa));
+  /* Un lastmod que cambia en cada petición no dice qué se ha tocado. */
+  check("El sitemap lleva fechas de modificación", /<lastmod>202[0-9]-/.test(mapa));
+  const mapaOtraVez = await (await fetch(BASE + "/sitemap.xml")).text();
+  check("Y esas fechas no cambian solas entre dos peticiones", mapa === mapaOtraVez);
+
+  const htmlPlayer = await (await fetch(BASE + "/player")).text();
+  check("El reproductor pide no indexarse",
+    /noindex/i.test(htmlPlayer) && /follow/i.test(htmlPlayer));
+  const htmlAcceso = await (await fetch(BASE + "/acceso")).text();
+  check("El acceso pide no indexarse", /noindex/i.test(htmlAcceso));
+  const htmlAlta = await (await fetch(BASE + "/proveedores/registro")).text();
+  check("El alta de proveedor pide no indexarse", /noindex/i.test(htmlAlta));
+
+  const perdidaSeo = await fetch(BASE + "/esto-tampoco-existe-seo");
+  const html404 = await perdidaSeo.text();
+  check("El 404 pide no indexarse", perdidaSeo.status === 404 && /noindex/i.test(html404));
+  check("Y no se presenta como si fuera la portada",
+    !/<link[^>]+rel="canonical"[^>]+href="https:\/\/totalplayer\.app\/?"/.test(html404)
+      && !/<link[^>]+href="https:\/\/totalplayer\.app\/?"[^>]+rel="canonical"/.test(html404));
+
+  await p.goto(BASE + "/sobre", { waitUntil: "networkidle" });
+  const sobre = await p.locator("main").innerText();
+  check("Sobre TOTALplayer dice quién opera el servicio",
+    sobre.includes("José Carlos Gullón Vides"));
+  check("Y que no incluye contenido", /no incluye/i.test(sobre));
+  check("Y da un correo de contacto", sobre.includes("hello@totalplayer.app"));
+  check("Desde el pie se llega a Sobre",
+    (await p.locator(".site-footer a[href='/sobre']").count()) === 1);
+
+  await p.goto(BASE + "/guias/samsung", { waitUntil: "networkidle" });
+  const samsung = await p.locator("main").innerText();
+  await p.goto(BASE + "/guias/lg", { waitUntil: "networkidle" });
+  const lg = await p.locator("main").innerText();
+  check("La guía de Samsung habla de Tizen, no de webOS",
+    /Tizen/.test(samsung) && !/Magic/.test(samsung));
+  check("La de LG habla del mando Magic y de webOS",
+    /webOS/.test(lg) && /Magic/.test(lg));
+  check("Las guías enseñan fecha de revisión, no un «hoy» automático",
+    /revisada el/.test(samsung) && /revisada el/.test(lg));
   const clave = await fetch(BASE + "/e8f7ee3a8f239ab674f1a9112e8ca5cb.txt");
   check("La clave pública de IndexNow se sirve",
     clave.status === 200 && (await clave.text()).trim() === "e8f7ee3a8f239ab674f1a9112e8ca5cb");

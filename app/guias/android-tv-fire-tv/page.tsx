@@ -13,6 +13,8 @@ export default function GuiaAndroidTvPage() {
   return (
     <GuiaPublica
       ruta="/guias/android-tv-fire-tv"
+      publicada="2026-12-27"
+      modificada="2027-01-01"
       titulo="Instalar TOTALplayer en Android TV y Fire TV"
       entradilla="En un televisor con Android TV o Google TV, y en el Fire TV Stick, hay aplicación propia: icono en la tele y manejo con el mando. Todavía no está en Google Play ni en la tienda de Amazon."
       captura={{

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
-import { SITE_URL } from "@/lib/site";
+import { SITE_URL, SITE_NAME } from "@/lib/site";
 
 export type PasoGuia = { titulo: string; texto: string };
 export type FaqGuia = { q: string; a: string };
@@ -23,6 +23,8 @@ export default function GuiaPublica({
   faqs,
   relacionados,
   captura,
+  publicada,
+  modificada,
   children,
 }: {
   ruta: string;
@@ -32,6 +34,8 @@ export default function GuiaPublica({
   faqs: FaqGuia[];
   relacionados: EnlaceGuia[];
   captura?: { src: string; alt: string; width: number; height: number };
+  publicada: string;
+  modificada: string;
   children?: React.ReactNode;
 }) {
   const url = `${SITE_URL}${ruta}`;
@@ -50,6 +54,9 @@ export default function GuiaPublica({
     name: titulo,
     description: entradilla,
     inLanguage: "es",
+    datePublished: publicada,
+    dateModified: modificada,
+    author: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
     step: pasos.map((p, i) => ({
       "@type": "HowToStep",
       position: i + 1,
@@ -88,6 +95,11 @@ export default function GuiaPublica({
             <span>{titulo}</span>
           </nav>
           <h1 className="guia-titulo">{titulo}</h1>
+          <p className="guia-firma">
+            Guía del equipo de {SITE_NAME}. Publicada el {fechaVisible(publicada)}
+            {modificada !== publicada ? ` · revisada el ${fechaVisible(modificada)}` : ""}.{" "}
+            <Link href="/sobre">Quiénes somos</Link>
+          </p>
           <p className="guia-entradilla">{entradilla}</p>
           <p className="guia-aviso">
             TOTALplayer es solo el reproductor: no incluye, aloja ni vende canales, películas ni listas.
@@ -149,4 +161,14 @@ export default function GuiaPublica({
       <SiteFooter />
     </>
   );
+}
+
+function fechaVisible(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("es-ES", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 }
